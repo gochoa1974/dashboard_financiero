@@ -19,7 +19,8 @@
 <!-- v20.4 (25 nov 2026): gráficos con valor sobre cada barra (vertical en celular cuando no cabe en horizontal); Comparar pasa a comparar_cb_v2_2026-11-25_1710.js. Nada se elimina. -->
 <script src="../graficos_cb_v1.2_2026-11-26_1319.js"></script>
 <script src="../comparar_cb_v2.2_2026-11-25_1950.js"></script>
-<script src="../escalera_cb_v1.1_2026-11-26_1612.js"></script>
+<script src="../escalera_cb_v1.2_2026-12-08_1428.js"></script>
+<!-- v20.14 (8 dic 2026): «Hoy» (Nueva navegación v1.3) muestra el gasto esperado del mes en curso. Gastos guarda, junto a las cifras de siempre (campo «e» de cb_res_gas_v1), lo que falta por anotar este mes: total esperado, capital de la hipoteca esperado, recurrentes sin monto estimado y cada ítem con su monto y fecha. Es la MISMA cuenta de «registrado + ≈ esperado» que ya ves en Gastos. La escalera (escalera_cb v1.2) cambia de título según el período. NINGUNA cifra de Gastos cambia. Vuelta atrás: poner v20.13 y escalera v1.1.
 <!-- v20.13 (27 nov 2026 11:57): estructura por niveles en todo Gastos, siempre contraída. «Detalle por mes»: mes → Recurrentes / Variables / Capital de la hipoteca → concepto (agrupado desde 2 pagos) → movimiento. Pestaña Recurrentes: grupos contraídos con «faltan N». Pestaña Variables: conceptos repetidos agrupados. Se contrae al cambiar de mes, período o pestaña. Pendientes sin cambio. NINGUNA cifra cambia. Vuelta atrás: poner la versión anterior de gastos/index.html (v20.12). -->
 <!-- v20.12 (27 nov 2026 11:41): «Detalle por mes» agrupa las limpiezas de estadía de cada mes en una sola tarjeta («N check-outs · $total», con «ver») igual que en Variables. NINGUNA cifra cambia. Vuelta atrás: poner la versión anterior de gastos/index.html (v20.11). -->
 <!-- v20.11 (26 nov 2026): «Cobro por cancelación» (Paquete B): la escalera (escalera_cb v1.1) dice «Noches + cobro por cancelación + extras» en la fila Ingresos. NINGUNA cifra cambia. Vuelta atrás: poner la versión anterior. -->
@@ -2374,7 +2375,16 @@ function closeExc(){
  persist();UI={};renderAll();toast('Anotado como excepción',true);
 }
 let RESM={};
-function pubRes(){try{const m={};dataset().forEach(e=>{const k=e.mes;if(!k)return;const o=m[k]||(m[k]={g:0,c:0,p:0,f:{},x:{i:0,s:0,o:0}}),v=+e.monto||0;if(e.cuenta==='No'){o.c+=v;return;}o.g+=v;if(isPorPagar(e))o.p+=v;const f=String(e.familia||'5').charAt(0);o.f[f]=(o.f[f]||0)+v;if(f==='2'){const c=String(e.concepto||'');if(c.startsWith('Hipoteca – interés'))o.x.i+=v;else if(c.startsWith('Hipoteca – seguros'))o.x.s+=v;else o.x.o+=v;}});const r2=n=>Math.round(n*100)/100;Object.keys(m).forEach(k=>{const o=m[k];o.g=r2(o.g);o.c=r2(o.c);o.p=r2(o.p);Object.keys(o.f).forEach(f=>o.f[f]=r2(o.f[f]));Object.keys(o.x).forEach(f=>o.x[f]=r2(o.x[f]));});RESM=m;localStorage.setItem('cb_res_gas_v1',JSON.stringify({t:Date.now(),m}));}catch(e){}}
+function pubRes(){try{const m={};dataset().forEach(e=>{const k=e.mes;if(!k)return;const o=m[k]||(m[k]={g:0,c:0,p:0,f:{},x:{i:0,s:0,o:0}}),v=+e.monto||0;if(e.cuenta==='No'){o.c+=v;return;}o.g+=v;if(isPorPagar(e))o.p+=v;const f=String(e.familia||'5').charAt(0);o.f[f]=(o.f[f]||0)+v;if(f==='2'){const c=String(e.concepto||'');if(c.startsWith('Hipoteca – interés'))o.x.i+=v;else if(c.startsWith('Hipoteca – seguros'))o.x.s+=v;else o.x.o+=v;}});const r2=n=>Math.round(n*100)/100;Object.keys(m).forEach(k=>{const o=m[k];o.g=r2(o.g);o.c=r2(o.c);o.p=r2(o.p);Object.keys(o.f).forEach(f=>o.f[f]=r2(o.f[f]));Object.keys(o.x).forEach(f=>o.x[f]=r2(o.x[f]));});RESM=m;const pay={t:Date.now(),m};try{pay.e=pubEsp();}catch(e2){}localStorage.setItem('cb_res_gas_v1',JSON.stringify(pay));}catch(e){}}
+/* v20.14 · lo que falta por anotar en el mes en curso (la misma cuenta de «registrado + ≈ esperado»), para «Hoy». La cuota de la hipoteca aporta solo su parte que no es capital: el capital va aparte (c). */
+function pubEsp(){
+ const DS=dataset(),cur=todayISO().slice(0,7),G=gapsFor(cur,DS),r2=n=>Math.round(n*100)/100,it=[];
+ conMes(cur,()=>{G.miss.forEach(r=>{let m=null,f=null;
+  if(r.multi){const c=cuotaFor(cur);if(c){m=c.row[2]+c.row[3]+c.row[4];f=c.row[0];}}
+  else{const sg=suggestion(r,DS);if(sg&&sg.monto!==undefined){m=sg.monto;f=sg.fecha||null;}}
+  it.push({n:String(rname(r)||''),m:m===null?null:r2(m),f:f?String(f).slice(0,10):null});});});
+ return {ym:cur,t:r2(G.esp),c:r2(G.cap),s:G.sinEst,it};
+}
 const CF_LBL={'1':'Fijos operativos','2':'Financieros','3':'Mantenimiento y reposición','4':'Logística e imprevistos','5':'Otros / varios'};
 const CF_MET=(()=>{const M={gas:{label:'Gastos',fmt:'$',good:'down',val:ms=>ms.reduce((s,m)=>s+((RESM[m]||{}).g||0),0)},cap:{label:'Capital de la hipoteca',fmt:'$',good:'down',val:ms=>ms.reduce((s,m)=>s+((RESM[m]||{}).c||0),0)}};Object.keys(CF_LBL).forEach(f=>{M['f'+f]={label:CF_LBL[f],fmt:'$',good:'down',val:ms=>ms.reduce((s,m)=>s+((((RESM[m]||{}).f)||{})[f]||0),0)};});return M;})();
 function cfPrimary(){const cm=todayISO().slice(0,7),Y=+cm.slice(0,4),rg=(a,b)=>{const o=[];let m=a;while(m<=b&&o.length<400){o.push(m);m=addM(m,1);}return o;},_n={'30':1,'60':2,'90':3,'180':6,'12m':12};

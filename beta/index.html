@@ -11,10 +11,10 @@
 <meta name="theme-color" content="#0a2233">
 <link rel="stylesheet" href="../estilos_cb_v1_2026-10-15_2125.css">
 <script src="../tema_cb_v1_2026-10-15_2125.js"></script>
-<script src="../escalera_cb_v1.1_2026-11-26_1612.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<!-- Nueva navegación v1.3 (8 dic 2026): «Hoy» pasa a ser la foto del mes en curso. Ingresos: «Ingreso ganado» (noches + extras), «Ingreso por ganar» (de las reservas futuras) y «Forecast del mes» (ganado + por ganar); Radiografía del mes con la ocupación de TODO el mes (dormidas + reservadas), una franja con cada noche y la comparación con el mismo mes del año anterior. Gastos: registrado, esperado y proyectado. Neto del mes: hoy y proyectado (sin el capital de la hipoteca, igual que Resultado). «Llegadas» pasa a «Reservas futuras» (con el neto de cada una; se conserva «Ahora en casa»). Se quitan «Tu año hasta hoy» (la escalera pasa a Dinero con el título «Tu 2026 hasta hoy») y las dos tarjetas chicas. Enlace «Ver tu 2026 completo en Dinero ›». Lee los campos nuevos que guardan Ingresos (v19.12) y Gastos (v20.14); si aún no existen, Hoy muestra lo que tiene y pide «Actualizar cifras». Hotelería no cambia. Vuelta atrás: poner v1.2 y escalera_cb v1.1. -->
 <!-- Nueva navegación v1.2 (26 nov 2026): «Cobro por cancelación» (Paquete B): la escalera (escalera_cb v1.1) dice «Noches + cobro por cancelación + extras» en la fila Ingresos. NINGUNA cifra cambia. Vuelta atrás: poner la versión anterior. -->
 <!-- Nueva navegación v1.1 (26 nov 2026): «Una sola historia del dinero» (Paquete A). Hoy: «Generado»→«Ingresos», «Gasto registrado»→«Gastos», tarjeta «Tu año hasta hoy» con la escalera del dinero (escalera_cb_v1, las mismas cachés de Ingresos y Gastos) y línea «Base». Ninguna cifra cambia. Vuelta atrás: poner v1.0 y quitar escalera_cb_v1. -->
 <!-- Nueva navegación v1.0 (26 nov 2026): pasa a ser la entrada de la app (la raíz abre /beta/). Se quitan las etiquetas «Beta»; «Volver a la app actual» pasa a «Ir al inicio anterior» (/?viejo=1); se suman Dashboard (Más › Datos) y el bloqueo con huella/Face ID (Más › Cuenta), que estaban en el inicio de siempre (R18). Vuelta atrás: poner index.html (v2) en la raíz y beta v0.1b.
@@ -109,6 +109,55 @@ a.row,button.row{width:100%;background:none;border-left:0;border-right:0;border-
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:99px;border:0;background:var(--ac);color:#04261a;font-weight:800;cursor:pointer}
 .btn.sec2{background:transparent;border:1px solid var(--line);color:var(--ink)}
 .note{margin:18px 2px 0;font-size:12px;color:var(--mut);font-weight:600}
+/* HOY v1.3: el mes en curso (ingresos, gastos, neto, reservas futuras) */
+.hoycols{display:flex;flex-direction:column;gap:14px}
+.hcol{min-width:0;display:flex;flex-direction:column;gap:14px}
+.hv{display:flex;flex-direction:column;gap:12px}
+.hv .n{margin:2px 0 0}
+.hv-t{font-size:11.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;opacity:.75}
+.hv-k{font-size:13px;font-weight:700;opacity:.85}.hv-k2{font-size:13px;font-weight:700}
+.hv-s{font-size:13px;opacity:.85;margin-top:4px}
+.hv-s2{font-size:12px;opacity:.8}
+.hv-sep{height:1px;background:rgba(255,255,255,.15)}
+.hv-r{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.hv-c{display:flex;flex-direction:column;gap:2px;min-width:0}
+.hv-v{font-size:24px;font-weight:800;letter-spacing:-.01em;white-space:nowrap}
+.hv-fc{background:rgba(255,255,255,.08);border-radius:14px;padding:10px 12px}
+.hv-g{color:#2fd49a}
+.hv-rx{display:flex;flex-direction:column;gap:8px}
+.hv-p{font-size:32px;font-weight:800;letter-spacing:-.02em;white-space:nowrap}
+.hv-st{display:flex;gap:2px}
+.hv-st i{flex:1;min-width:0;height:12px;box-sizing:border-box;border-radius:3px;border:1px solid rgba(255,255,255,.5)}
+.hv-st i.d,.hv-lg i.d{background:#2fd49a;border-color:#2fd49a}
+.hv-st i.r,.hv-lg i.r{background:rgba(47,212,154,.45);border-color:rgba(47,212,154,.45)}
+.hv-st i.b,.hv-lg i.b{background:repeating-linear-gradient(45deg,rgba(255,255,255,.4) 0 2px,transparent 2px 4px);border-color:rgba(255,255,255,.35)}
+.hv-lg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;opacity:.9}
+.hv-lg span{display:inline-flex;align-items:center;gap:6px}
+.hv-lg i{width:8px;height:8px;box-sizing:border-box;border-radius:2px;border:1px solid rgba(255,255,255,.5);flex:none}
+.hv-cp{display:flex;flex-direction:column;gap:2px;font-size:13px;font-weight:700}
+.hv-am{color:#f0b35a}.hv-ok{color:#2fd49a}
+.hc{background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:18px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:12px;min-width:0}
+.hc-t{font-size:11.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--mut)}
+.hc-k{font-size:13px;font-weight:700;color:var(--mut)}.hc-k2{font-size:13px;font-weight:700}
+.hc-n{font-size:38px;font-weight:800;line-height:1.1;letter-spacing:-.02em;margin-top:2px}
+.hc-s{font-size:12px;color:var(--mut);font-weight:600;line-height:1.4}
+.hc-sep{height:1px;background:var(--line)}
+.hc-r{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.hc-cc{display:flex;flex-direction:column;gap:2px;min-width:0}
+.hc-v{font-size:22px;font-weight:800;white-space:nowrap}
+.hc-tt{align-items:center;background:var(--soft);border-radius:14px;padding:10px 12px}
+.hc-v2{font-size:24px;font-weight:800;letter-spacing:-.01em;white-space:nowrap}
+.hc-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.hc-nn{font-size:28px;font-weight:800;letter-spacing:-.02em;margin-top:2px}
+.hc-nn.neg{color:var(--amb)}.hc-nn.pos{color:var(--act)}
+.hc-h{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:2px}
+.hc-h b{font-size:15px;font-weight:800}.hc-h span{font-size:12.5px;font-weight:700;color:var(--mut)}
+.hc-l{gap:4px}
+.hc-rows{display:flex;flex-direction:column}
+.row .dt{flex:none;width:44px;height:44px;border-radius:12px;background:var(--acbg);color:var(--act);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+.row .dt b{font-size:16px;font-weight:800}.row .dt span{font-size:10px;font-weight:800;text-transform:uppercase}
+.row .am{font-size:14px;font-weight:800;white-space:nowrap;flex:none}
+.hv-go{display:inline-flex;align-items:center;min-height:44px;font-size:13px;font-weight:800;color:var(--act);margin-top:6px}
 .masw{padding:6px 16px 28px;max-width:720px;margin:0 auto}
 /* hoja Registrar */
 .dim{position:fixed;inset:0;background:rgba(7,23,34,.5);z-index:50}
@@ -396,52 +445,135 @@ function porResolver(c,hoyM){
   return it;
 }
 function numHero(v){var p=Math.abs(v).toFixed(2).split('.');return (v<0?'−':'')+'<i>$</i>'+p[0].replace(/\B(?=(\d{3})+(?!\d))/g,'.')+'<u>,'+p[1]+'</u>';}
+/* v1.3 · ayudas de «Hoy» */
+function sgn(v){return v<0?money(v):'+'+money(v);}
+function pc1(v){return (Math.round(v*10)/10).toFixed(1).replace('.',',')+' %';}
+function fDia(iso){return (+iso.slice(8))+' '+MC[+iso.slice(5,7)-1];}
+function lista(a){return a.length<2?a.join(''):a.slice(0,-1).join(', ')+' y '+a[a.length-1];}
+var NOCHE={'1':['dormida','d'],'2':['reservada','r'],'0':['sin vender','v'],'3':['bloqueada','b']};
+/* Radiografía del mes: ocupación del mes COMPLETO (noches dormidas + reservadas) y una franja con cada noche.
+   No es la «Ocupación» de Hotelería: esa cuenta solo las noches ya pasadas. */
+function radiografia(x,mm,pmv,po){
+  var d=String(x.d||''),n=d.length,cnt={'0':0,'1':0,'2':0,'3':0},i,ch;
+  for(i=0;i<n;i++){ch=d.charAt(i);if(cnt[ch]!==undefined)cnt[ch]++;}
+  var den=n-cnt['3'],occ=cnt['1']+cnt['2'],mn=MES[mm-1];
+  if(n<28||den<=0)return '';
+  var pct=occ/den*100,cel='';
+  function pp(v){return pc1(v/den*100);}
+  for(i=0;i<n;i++){var e=NOCHE[d.charAt(i)]||NOCHE['0'];cel+='<i class="'+e[1]+'" title="'+(i+1)+' '+MC[mm-1]+' · '+e[0]+'"></i>';}
+  var h='<div class="hv-sep"></div><div class="hv-rx"><span class="hv-t">Radiografía del mes</span>'+
+   '<div class="hv-r"><div class="hv-c"><div class="hv-k">Ocupación de '+mn+'</div><div class="hv-s2">'+occ+' de '+den+' noches ocupadas</div></div><div class="hv-p">'+pc1(pct)+'</div></div>'+
+   '<div class="hv-st" role="img" aria-label="Las '+n+' noches de '+mn+': '+cnt['1']+' dormidas, '+cnt['2']+' reservadas y '+cnt['0']+' sin vender'+(cnt['3']?' y '+cnt['3']+' bloqueadas':'')+'">'+cel+'</div>'+
+   '<div class="hv-lg"><span><i class="d"></i>Dormidas · '+cnt['1']+' ('+pp(cnt['1'])+')</span><span><i class="r"></i>Reservadas · '+cnt['2']+' ('+pp(cnt['2'])+')</span><span><i class="v"></i>Sin vender · '+cnt['0']+' ('+pp(cnt['0'])+')</span>'+(cnt['3']?'<span><i class="b"></i>Bloqueadas · '+cnt['3']+'</span>':'')+'</div></div>';
+  /* contra el mismo mes del año anterior */
+  var mc=cap(MC[mm-1]);
+  if(pmv){
+    var poOk=po&&po[1]>0,ppct=poOk?po[0]/po[1]*100:null;
+    h+='<div class="hv-sep"></div><div class="hv-cp"><span>'+mc+' '+x.py+' cerró en '+money(pmv[0])+(poOk?' y '+pc1(ppct)+' de ocupación':'')+'</span>';
+    if(poOk){
+      var df=pct-ppct,falta=Math.ceil(po[0]/po[1]*den-1e-9)-occ,ab=Math.abs(Math.round(df*10)/10).toFixed(1).replace('.',',');
+      if(falta>0)h+='<span class="hv-am">Hoy: −'+ab+' pts · '+(falta===1?'falta 1 noche':'faltan '+falta+' noches')+' para igualarlo</span>';
+      else h+='<span class="hv-ok">Hoy: '+(df>=0.05?'+'+ab+' pts · ya igualaste ':'igual que ')+mc+' '+x.py+'</span>';
+    }
+    h+='</div>';
+  }
+  return h;
+}
+function cardGastos(c,hm,mm){
+  var g=c.gas&&c.gas.m[hm],reg=g&&g.g>0?g.g:null,e=c.gas&&c.gas.e&&c.gas.e.ym===hm?c.gas.e:null,mn=MES[mm-1];
+  var h='<section class="hc" aria-label="Gastos de '+mn+'"><span class="hc-t">Gastos de '+mn+'</span>'+
+    '<div><div class="hc-k">Gasto registrado</div><div class="hc-n">'+(reg!=null?money(reg):'Sin datos')+'</div><div class="hc-s">'+(reg!=null?(g.p>0.004?'Ya anotado · por pagar '+money(g.p):'Ya anotado · nada por pagar'):'Aún no hay gastos este mes')+'</div></div>';
+  if(e){
+    var its=(e.it||[]).map(function(it,i){return esc(it.n)+(it.m!=null?' ≈ '+money(it.m)+(it.f?' ('+(i===0?'vence ':'')+'≈ '+fDia(it.f)+')':''):' (sin monto estimado)');});
+    var sub=its.length?lista(its):'Todo lo esperado ya está anotado';
+    if(e.c>0.004)sub+=(its.length?' · ':'')+'Capital de la hipoteca ≈ '+money(e.c)+' (no es gasto)';
+    h+='<div class="hc-sep"></div><div class="hc-r"><div class="hc-cc"><div class="hc-k">Gasto esperado</div><div class="hc-s">'+sub+'</div></div><div class="hc-v">≈ '+money(e.t)+'</div></div>'+
+      '<div class="hc-r hc-tt"><div class="hc-cc"><div class="hc-k2">Gasto proyectado</div><div class="hc-s">Registrado + esperado</div></div><div class="hc-v2">'+money((reg||0)+e.t)+'</div></div>';
+  }else if(reg!=null)h+='<p class="hc-s" style="margin:0">Para ver el gasto esperado del mes, toca «Actualizar cifras» abajo.</p>';
+  return h+'</section>';
+}
+function cardNeto(c,hm,mm){
+  var m=c.ing.m[hm],g=c.gas&&c.gas.m[hm],reg=g&&g.g>0?g.g:null,e=c.gas&&c.gas.e&&c.gas.e.ym===hm?c.gas.e:null,mn=MES[mm-1];
+  if(!m)return '';
+  var fc=m[0]+m[1],proj=(reg||0)+(e?e.t:0),nh=reg!=null?m[0]-reg:null,np=e?fc-proj:null;
+  function col(v){return v==null?'':(v<-0.004?' neg':(v>0.004?' pos':''));}
+  var nota='Ingresos − gastos, sin el capital de la hipoteca, igual que en Resultado.';
+  if(nh!=null&&nh<-0.004&&np!=null&&np>=-0.004)nota+=' Hoy está en negativo porque '+(reg!=null&&proj>0&&reg/proj>=0.6?'los gastos del mes ya están casi todos anotados y ':'')+'los ingresos se ganan noche a noche.';
+  return '<section class="hc" aria-label="Neto de '+mn+'"><span class="hc-t">Neto del mes</span><div class="hc-2">'+
+    '<div><div class="hc-k">Neto hoy</div><div class="hc-nn'+col(nh)+'">'+(nh!=null?sgn(nh):'Sin datos')+'</div><div class="hc-s">'+(nh!=null?'Ganado − registrado':'Faltan los gastos del mes')+'</div></div>'+
+    '<div><div class="hc-k">Neto proyectado</div><div class="hc-nn'+col(np)+'">'+(np!=null?sgn(np):'Sin datos')+'</div><div class="hc-s">'+(np!=null?'Forecast − gasto proyectado':'Falta el gasto esperado')+'</div></div></div>'+
+    '<p class="hc-s" style="margin:0;line-height:1.45">'+nota+'</p></section>';
+}
+function cardReservas(c,hm,verIng,porGanar){
+  var ll=llegadas(c.mae),rows='',tot=0,n=ll.prox.length,vis=ll.prox.slice(0,5),mismo=true;
+  ll.prox.forEach(function(r){tot+=+r.monto||0;if(String(r.fecha_inicio).slice(0,7)!==hm)mismo=false;});
+  ll.act.slice(0,2).forEach(function(r){rows+='<div class="row"><div class="ti">'+ic('home',20)+'</div><div><b>Ahora en casa · '+esc(r.huesped||'Huésped')+'</b><small>Sale el '+fechaCorta(String(r.fecha_finalizacion).slice(0,10)).toLowerCase()+'</small></div></div>';});
+  vis.forEach(function(r){
+    var f=String(r.fecha_inicio).slice(0,10),nn=+r.noches||0;
+    rows+='<div class="row"><div class="dt"><b>'+(+f.slice(8))+'</b><span>'+MC[+f.slice(5,7)-1]+'</span></div><div><b>'+fechaCorta(f)+(nn?' · '+nn+(nn===1?' noche':' noches'):'')+'</b><small>'+esc(r.huesped||'')+(r.listing?' · '+esc(String(r.listing).replace(/^LST-\d+_?/,'')||''):'')+'</small></div>'+(verIng?'<span class="am">'+money(+r.monto||0)+'</span>':'')+'</div>';
+  });
+  var hd='<div class="hc-h"><b>Reservas futuras</b>'+(n?'<span>'+n+(n===1?' reserva':' reservas')+(verIng?' · '+money(tot)+' netos':'')+'</span>':'')+'</div>';
+  var ft='';
+  if(verIng&&n){
+    if(porGanar!=null&&n===vis.length&&mismo&&Math.abs(tot-porGanar)<0.005)ft='<p class="hc-s" style="margin:8px 0 0">Suman '+money(tot)+', lo mismo que Ingreso por ganar.</p>';
+    else if(porGanar!=null&&porGanar>0.004)ft='<p class="hc-s" style="margin:8px 0 0">Ingreso por ganar de '+MES[+hm.slice(5)-1]+': '+money(porGanar)+' (solo cuenta lo que cae en '+MES[+hm.slice(5)-1]+').</p>';
+  }
+  if(n>vis.length)ft+='<p class="hc-s" style="margin:6px 0 0">y '+(n-vis.length)+' más</p>';
+  return '<section class="hc hc-l" aria-label="Reservas futuras">'+hd+(rows?'<div class="hc-rows">'+rows+'</div>':'<div class="hc-s" style="padding:6px 0">No hay reservas futuras registradas.</div>')+ft+'</section>';
+}
 function pintarHoy(){
-  var main=$('main'),per=CB.perfil||{},hoy=hoyISO(),hm=hoy.slice(0,7),y=+hm.slice(0,4),c=leerCaches(),st=stampInfo(c.mae);
+  var main=$('main'),per=CB.perfil||{},hoy=hoyISO(),hm=hoy.slice(0,7),y=+hm.slice(0,4),mm=+hm.slice(5),mn=MES[mm-1],c=leerCaches(),st=stampInfo(c.mae);
   var verIng=puede('ingresos'),verGas=puede('gastos');
-  var h='<div class="hoy"><h2>Hola, '+esc(per.nombre||'')+'</h2><p class="sub">'+cap(MES[+hm.slice(5)-1])+' '+y+' · en curso '+(st?'<span class="pill'+(st.viejo?' warn':'')+'" style="margin-left:6px"><i></i>'+(st.viejo?'Datos del ':'Al día · ')+st.txt+'</span>':'')+'</p><p class="cbe-base"><b>Base:</b> igual que Ingresos y Gastos.</p>';
-  var sinCifras=(verIng&&!c.ing)||(verGas&&!c.gas);
-  var L='',R='';
+  var h='<div class="hoy"><h2>Hola, '+esc(per.nombre||'')+'</h2><p class="sub">'+cap(mn)+' '+y+' · en curso '+(st?'<span class="pill'+(st.viejo?' warn':'')+'" style="margin-left:6px"><i></i>'+(st.viejo?'Datos del ':'Al día · ')+st.txt+'</span>':'')+'</p><p class="cbe-base"><b>Base:</b> igual que Ingresos y Gastos.</p>';
+  var A='',B='',C2='',D2='';
   if(verIng){
     if(c.ing){
-      var m=c.ing.m[hm],pm=c.ing.m[(y-1)+'-'+hm.slice(5)];
+      var m=c.ing.m[hm],pm=c.ing.m[(y-1)+'-'+hm.slice(5)],x=c.ing.x&&c.ing.x.mes===hm?c.ing.x:null;
       if(m){
-        L+='<div class="hero"><small>Ingresos de '+MES[+hm.slice(5)-1]+' · netos</small><div class="n">'+numHero(m[0])+'</div><p>'+(m[1]>0.004?'Ya durmió. Faltan por dormir '+money(m[1])+'.':'Todo lo reservado este mes ya se durmió')+'</p>'+(pm?'<div class="ln"></div><div class="cmp">'+MC[+hm.slice(5)-1]+' '+(y-1)+' cerró en '+money(pm[0])+'</div>':'')+'</div>';
-      }else L+='<div class="hero"><small>Ingresos de '+MES[+hm.slice(5)-1]+' · netos</small><div class="n" style="font-size:30px">Sin datos</div><p>Aún no hay reservas en este mes.</p></div>';
-      /* tarjetas */
-      var acum=0,n=0;Object.keys(c.ing.m).forEach(function(k){if(k.slice(0,4)==String(y)&&k<=hm){acum+=c.ing.m[k][0];n++;}});
-      var g=c.gas&&c.gas.m[hm];
-      L+='<div class="g2">'+
-        (verGas?'<div class="st"><small>Gastos · '+MC[+hm.slice(5)-1]+'</small><b>'+(g&&g.g>0?money(g.g):'Sin datos')+'</b><em>'+(g&&g.g>0?(g.p>0.004?'Por pagar '+money(g.p):'Nada por pagar'):'Aún no hay gastos este mes')+'</em></div>':'')+
-        '<div class="st"><small>Ingresos de '+y+' · ya durmió</small><b>'+(n?money(acum):'Sin datos')+'</b><em>'+(n?'De enero a '+MES[+hm.slice(5)-1]:'')+'</em></div></div>';
-      if(verGas)L+='<div id="hEsc"></div>';
+        var gsub='';
+        if(x){
+          gsub='Noches '+money(x.nd)+(x.cb>0.004?' + cobro por cancelación '+money(x.cb):'')+(x.ed>0.004?' + extras '+money(x.ed):'');
+          if(m[0]<=0.004)gsub='Todavía no pasa ninguna noche reservada';
+        }
+        var psub='';
+        if(m[1]<=0.004)psub='Todo lo reservado ya está ganado';
+        else if(x&&x.nr>0)psub=x.nh>0?'De '+x.nr+(x.nr===1?' reserva':' reservas')+' · '+(x.nh===1?'1 está en casa ahora':x.nh+' están en casa ahora'):(x.nr===1?'De 1 reserva futura':'De las '+x.nr+' reservas futuras');
+        else if(x)psub='Extras de reservas futuras';
+        A+='<section class="hero hv" aria-label="Ingresos de '+mn+'"><span class="hv-t">Ingresos de '+mn+' · netos</span>'+
+          '<div><div class="hv-k">Ingreso ganado</div><div class="n">'+numHero(m[0])+'</div>'+(gsub?'<div class="hv-s">'+gsub+'</div>':'')+'</div>'+
+          '<div class="hv-sep"></div>'+
+          '<div class="hv-r"><div class="hv-c"><div class="hv-k">Ingreso por ganar</div>'+(psub?'<div class="hv-s2">'+psub+'</div>':'')+'</div><div class="hv-v">'+money(m[1])+'</div></div>'+
+          '<div class="hv-r hv-fc"><div class="hv-c"><div class="hv-k2">Forecast del mes</div><div class="hv-s2">Ganado + por ganar</div></div><div class="hv-v hv-g">'+money(m[0]+m[1])+'</div></div>';
+        if(x){x.py=y-1;A+=radiografia(x,mm,pm,x.po);}
+        else A+='<div class="hv-sep"></div><p class="hv-s2" style="margin:0">Para ver la radiografía del mes (ocupación y noches), toca «Actualizar cifras» abajo.</p>'+(pm?'<div class="hv-cp"><span>'+cap(MC[mm-1])+' '+(y-1)+' cerró en '+money(pm[0])+'</span></div>':'');
+        A+='</section>';
+        if(verGas)B+=cardGastos(c,hm,mm)+cardNeto(c,hm,mm);
+      }else{
+        A+='<section class="hero hv" aria-label="Ingresos de '+mn+'"><span class="hv-t">Ingresos de '+mn+' · netos</span><div class="n" style="font-size:30px">Sin datos</div><p>Aún no hay reservas en este mes.</p></section>';
+        if(verGas)B+=cardGastos(c,hm,mm);
+      }
     }else{
-      L+='<div class="empty"><b style="color:var(--ink)">Aún no hay cifras en este dispositivo</b><br>Para verlas aquí hay que abrir Ingresos y Gastos una vez.<div><button type="button" class="btn" id="hCargar">Cargar cifras</button></div></div>';
+      A+='<div class="empty"><b style="color:var(--ink)">Aún no hay cifras en este dispositivo</b><br>Para verlas aquí hay que abrir Ingresos y Gastos una vez.<div><button type="button" class="btn" id="hCargar">Cargar cifras</button></div></div>';
     }
   }
-  /* derecha: por resolver + llegadas */
+  /* reservas futuras + por resolver */
   var pr=porResolver(c,hm);
-  if(verIng||verGas||puede('sincronizar')){
-    R+='<div class="sec" style="margin-top:0"><b>Por resolver'+(pr.length?' · '+pr.length:'')+'</b></div>';
-    if(pr.length){R+='<div class="todo">'+pr.map(function(x,i){return '<a href="'+x.h+'"'+(x.post?' data-post="'+x.post+'"':'')+'>'+ic('warn',20)+'<div>'+esc(x.t)+'<small>'+esc(x.s)+'</small></div><span>'+esc(x.a)+' ›</span></a>';}).join('')+'</div>';}
-    else if(c.ing||c.gas){R+='<div class="ok">'+ic('check',22,2.2)+'Todo al día</div>';}
-    else R+='<div class="empty">Se mostrará cuando haya cifras cargadas.</div>';
-  }
   if(c.mae&&(verIng||puede('directas')||puede('adicionales'))){
-    var ll=llegadas(c.mae);
-    R+='<div class="sec"><b>Llegadas</b></div>';
-    var rows='';
-    ll.act.slice(0,2).forEach(function(r){rows+='<div class="row"><div class="ti">'+ic('home',20)+'</div><div><b>Ahora en casa · '+esc(r.huesped||'Huésped')+'</b><small>Sale el '+fechaCorta(String(r.fecha_finalizacion).slice(0,10)).toLowerCase()+'</small></div></div>';});
-    ll.prox.slice(0,4).forEach(function(r){var nn=+r.noches||0;rows+='<div class="row"><div class="ti">'+ic('cal',20)+'</div><div><b>'+fechaCorta(String(r.fecha_inicio).slice(0,10))+(nn?' · '+nn+(nn===1?' noche':' noches'):'')+'</b><small>'+esc(r.huesped||'')+(r.listing?' · '+esc(String(r.listing).replace(/^LST-\d+_?/,'')||''):'')+'</small></div></div>';});
-    R+=rows?'<div class="list">'+rows+'</div>':'<div class="empty">No hay llegadas próximas registradas.</div>';
+    var m2=c.ing&&c.ing.m[hm];
+    C2+=cardReservas(c,hm,verIng,verIng&&m2?m2[1]:null);
   }
-  if(!verIng&&!verGas){R+='<div class="empty">Usa el menú de abajo para ir a tus secciones.</div>';}
-  h+='<div class="hoycols"><div>'+L+'</div><div>'+R+'</div></div>';
+  if(verIng||verGas||puede('sincronizar')){
+    D2+='<section aria-label="Por resolver"><div class="sec" style="margin-top:0"><b>Por resolver'+(pr.length?' · '+pr.length:'')+'</b></div>';
+    if(pr.length){D2+='<div class="todo">'+pr.map(function(x){return '<a href="'+x.h+'"'+(x.post?' data-post="'+x.post+'"':'')+'>'+ic('warn',20)+'<div>'+esc(x.t)+'<small>'+esc(x.s)+'</small></div><span>'+esc(x.a)+' ›</span></a>';}).join('')+'</div>';}
+    else if(c.ing||c.gas){D2+='<div class="ok">'+ic('check',22,2.2)+'Todo al día</div>';}
+    else D2+='<div class="empty">Se mostrará cuando haya cifras cargadas.</div>';
+    D2+='</section>';
+  }
+  if(!verIng&&!verGas){D2+='<div class="empty">Usa el menú de abajo para ir a tus secciones.</div>';}
+  h+='<div class="hoycols">'+[A,B,C2,D2].filter(Boolean).map(function(z){return '<div class="hcol">'+z+'</div>';}).join('')+'</div>';
+  if(secOK(SECS[1]))h+='<a class="hv-go" href="#dinero">Ver tu '+y+' completo en Dinero ›</a>';
   h+='<p class="note">«Hoy» solo lee las cifras que ya guardaron Ingresos y Gastos en este dispositivo'+(c.ing&&c.ing.t?' (guardadas '+new Date(c.ing.t).getDate()+' '+MC[new Date(c.ing.t).getMonth()]+' '+pad(new Date(c.ing.t).getHours())+':'+pad(new Date(c.ing.t).getMinutes())+')':'')+'. '+(c.ing?'<button type="button" class="btn sec2" id="hAct" style="min-height:44px;margin-left:6px">Actualizar cifras</button>':'')+'</p></div>';
   main.innerHTML=h;
-  /* v1.1 · escalera: Ene…mes en curso (mismas cachés que Resultados) */
-  try{var he=$('hEsc');if(he&&window.CBE){var ms=[];for(var q=1;q<=+hm.slice(5);q++)ms.push(y+'-'+pad(q));
-    CBE.mount(he,{ms:ms,title:'Tu '+y+' hasta hoy',dec:2,go:function(id){var d={ing:['ingresos','dinero/ingresos'],gas:['gastos','dinero/gastos'],cap:['gastos','dinero/gastos'],pp:['gastos','dinero/gastos'],res:['dashboard','dinero/resultado'],queda:['dashboard','dinero/resultado']}[id];if(d&&puede(d[0]))location.hash='#'+d[1];}});}}catch(e){}
   var b=$('hCargar'),a=$('hAct');if(b)b.onclick=cargarCifras;if(a)a.onclick=cargarCifras;
   main.querySelectorAll('[data-post]').forEach(function(x){x.addEventListener('click',function(){pendiente=x.getAttribute('data-post');});});
   if(cargando){var bb=$('hCargar')||$('hAct');if(bb){bb.disabled=true;bb.textContent='Cargando…';}}
