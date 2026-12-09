@@ -14,6 +14,7 @@
 <script src="../tema_cb_v1_2026-10-15_2125.js"></script>
 <script src="../graficos_cb_v1.2_2026-11-26_1319.js"></script>
 <script src="../comparar_cb_v2.2_2026-11-25_1950.js"></script>
+<!-- v4.12.2 (9 dic 2026): el año anterior pasa de raya a barra gris ancha de fondo (barra dentro de barra), con leyenda «Mismo período de {año}». Los números no cambian. Vuelta atrás: Hotelería v4.12.1. -->
 <!-- v4.12.1 (9 dic 2026): arreglo del gráfico «Mes a mes». (1) La raya del mismo período ya no cruza el número de la barra: si coinciden, el número se sube justo arriba de la raya. (2) La marca de «mes elegido» bajo el nombre del mes pasa de negro a azul, para que no se confunda con una raya de dato. Los números no cambian. Vuelta atrás: Hotelería v4.12. -->
 <!-- v4.12 (9 dic 2026): comparativo con el informe de PriceLabs, Fases 0 y 1. Tarjetas nuevas «Ingresos», «Reservas» y «Noches bloqueadas»; cada tarjeta muestra la variación contra el mismo período del año pasado; «Mes a mes» pasa a 12 meses, con pestaña «Ingresos» y una raya que marca el mismo período del año anterior; «Detalle mensual» suma Ingresos y Reservas; selector «Departamento | Por anuncio» (por anuncio llega con la homologación); nota «por qué no coincide con PriceLabs». Usa glosario_cb_v1.13. Los números existentes no cambian. Vuelta atrás: Hotelería v4.11 y glosario_cb_v1.12. -->
 <!-- v4.11 (9 dic 2026): solo nomenclatura. «Pago de Airbnb» / «pago de la plataforma» pasan a llamarse «Pago neto al anfitrión» (abreviado «Pago neto al Anf.» en las fórmulas; «Centro de resoluciones» se abrevia «Resoluciones» en las fórmulas). Los números no cambian. Usa glosario_cb_v1.12. Vuelta atrás: poner Hotelería v4.10 y glosario_cb_v1.11. -->
@@ -150,6 +151,7 @@ body.cmpOn .hero,body.cmpOn .grid,body.cmpOn .mnav,body.cmpOn .rng{display:none!
 @media(min-width:760px){.sg{grid-template-columns:repeat(3,1fr)}}
 .dl.y{font-size:12px;font-weight:700;margin-top:3px}
 #chart .cbg-svg .ul{fill:var(--acento)}
+#chart .cbg-svg path.yk{fill:var(--texto);fill-rule:evenodd;opacity:.16;pointer-events:none}
 .vw{display:inline-flex;gap:3px;margin-top:12px;padding:3px;border-radius:99px;background:color-mix(in srgb,var(--texto) 8%,transparent)}
 .vw button{min-height:44px;border:0;border-radius:99px;background:transparent;color:var(--texto);font:700 13px var(--fuente);padding:0 16px;cursor:pointer;white-space:nowrap}
 .vw button[aria-pressed=true]{background:var(--texto);color:var(--fondo)}
@@ -576,7 +578,7 @@ function render(){
   /* mes a mes */
   var tm=per==="mes"?months(sm(cur,-11),cur):ms;
   $("mT").textContent=per==="mes"?"Últimos meses":"Mes a mes";
-  $("mD").textContent=(per==="mes"?"Los 12 meses hasta "+ml(cur)+". Las barras rayadas son meses en curso (solo noches ya transcurridas).":etq.charAt(0).toUpperCase()+etq.slice(1)+" · cada barra es un mes.")+" La raya oscura marca el mismo período del año anterior.";
+  $("mD").textContent=(per==="mes"?"Los 12 meses hasta "+ml(cur)+". Las barras rayadas son meses en curso (solo noches ya transcurridas).":etq.charAt(0).toUpperCase()+etq.slice(1)+" · cada barra es un mes.")+" La barra gris ancha de fondo es el mismo período del año anterior.";
   var bw2=BW[BASE],SEG=[["occ","Ocupación"],["adr","ADR "+bw2],["rev","RevPAR "+bw2],["ing","Ingresos"]];
   $("mSeg").innerHTML=SEG.map(function(s){return '<button data-mt="'+s[0]+'" aria-pressed="'+(mSel===s[0])+'">'+s[1]+'</button>';}).join("");
   grafico(tm);
@@ -738,18 +740,16 @@ function grafico(tm){
   var av=CBG.avgAll(vals.filter(function(x,i){return !D[tm[i]].parcial;})),avOn=av!=null&&CBG.promOn();
   var svg=CBG.bars({items:items,W:z.W,H:z.H,wide:z.wide,sel:sk,lines:avOn?[{v:av}]:[],max:TOP,min:0,ticks:TK,axf:occ?function(x){return Math.round(x)+"%";}:CBG.fk,label:MET[mSel].label+" por mes"});
   if(anyY){var Wd=Math.max(280,Math.round(z.W)),PL0=z.wide?46:36,PT0=22,PB0=24+(items.some(function(q){return q.yr;})?12:0),ah0=z.H-PT0-PB0,bw0=(Wd-PL0-4)/n,g0=Math.min(bw0*.72,z.wide?44:26),mk="";
-    yv.forEach(function(q,i){if(q==null)return;var cx=PL0+bw0*(i+.5),yy0=PT0+ah0*(TOP-Math.min(q,TOP))/TOP,x1=(cx-g0/2-2).toFixed(1),x2=(cx+g0/2+2).toFixed(1),yy1=yy0.toFixed(1);
-      mk+='<g class="yk"><title>'+capM(tm[i]).slice(0,3)+" "+(+tm[i].slice(0,4)-1)+": "+fmtM(q,true)+'</title><line x1="'+x1+'" x2="'+x2+'" y1="'+yy1+'" y2="'+yy1+'" stroke="var(--texto)" stroke-width="2.4" stroke-linecap="round"/></g>';});
-    /* v4.12.1: si el número de la barra cae encima de una raya del año anterior (la suya o la de una barra vecina), se sube justo arriba de la raya (igual que con la línea de promedio) */
-    svg=svg.replace(/<text class="vl" x="([\d.]+)" y="([\d.]+)" style="font-size:([\d.]+)px">([^<]*)<\/text>/g,function(m0,lx,ly,lf,tx){var fz=+lf,hw=tx.length*fz*0.62/2+1,ty=+ly,mv=0;
-      for(var it=0;it<4;it++){var hit=null;yv.forEach(function(q,j){if(q==null)return;var cj=PL0+bw0*(j+.5);if(+lx+hw<cj-g0/2-2||+lx-hw>cj+g0/2+2)return;var my=PT0+ah0*(TOP-Math.min(q,TOP))/TOP;if(ty-fz*0.85<my+3&&ty+3>my-3&&(hit==null||my<hit))hit=my;});if(hit==null)break;ty=Math.max(fz,hit-5);mv=1;}
-      return mv?'<text class="vl" x="'+lx+'" y="'+ty.toFixed(1)+'" style="font-size:'+lf+'px">'+tx+'</text>':m0;});
-    svg=svg.replace(/<\/svg>\s*$/,mk+"</svg>");}
+    /* v4.12.2: el año anterior se dibuja como barra gris ancha de fondo (barra dentro de barra); la barra de este año va encima, más angosta */
+    var yb0=PT0+ah0,gw=Math.min(bw0-3,g0+12);
+    yv.forEach(function(q,i){if(q==null)return;var cx=PL0+bw0*(i+.5),yy0=PT0+ah0*(TOP-Math.min(q,TOP))/TOP,xl=cx-gw/2,xr=cx+gw/2,r=Math.min(5,gw/2,Math.max(yb0-yy0,0));
+      mk+='<path class="yk" d="M'+xl.toFixed(1)+' '+yb0.toFixed(1)+'V'+(yy0+r).toFixed(1)+'Q'+xl.toFixed(1)+' '+yy0.toFixed(1)+' '+(xl+r).toFixed(1)+' '+yy0.toFixed(1)+'H'+(xr-r).toFixed(1)+'Q'+xr.toFixed(1)+' '+yy0.toFixed(1)+' '+xr.toFixed(1)+' '+(yy0+r).toFixed(1)+'V'+yb0.toFixed(1)+'Z'+((vals[i]==null)?'':(function(){var yc=Math.max(yy0,PT0+ah0*(TOP-Math.min(vals[i],TOP))/TOP),hx=cx-g0/2;return 'M'+hx.toFixed(1)+' '+yc.toFixed(1)+'h'+g0.toFixed(1)+'V'+yb0.toFixed(1)+'h-'+g0.toFixed(1)+'Z';})())+'"/>';});
+    svg=svg.replace(/<g class="m[ "]/,function(m0){return mk+m0;});}
   var ix=tm.indexOf(sk),x=vals[ix],pm=sm(sk,-1),pa=D[pm]&&D[pm].disp>0?agg([pm])[mSel]:null,dd=D[sk],bw2=BW[BASE];
   var SEGL={occ:"Ocupación",adr:"ADR "+bw2,rev:"RevPAR "+bw2,ing:"Ingresos"},yr0=yMes(sk),ytx=(yr0&&yr0[mSel]!=null&&x!=null)?" · mismo período de "+(+sk.slice(0,4)-1)+": "+fmtM(yr0[mSel],true)+ypc(mSel,x,yr0[mSel]):"";
   var a0=agg([sk]);
   var hdr=CBG.hd({lbl:SEGL[mSel]+" · "+capM(sk)+" "+sk.slice(0,4)+(dd.parcial?" (en curso)":""),big:fmtM(x,true),chip:dd.parcial?null:chipH(x,pa,capM(pm).slice(0,3).toLowerCase()),sub:((a0.dp>0&&a0.v!=null)?a0.v+" de "+a0.dp+" noches vendidas"+(dd.parcial?" · solo noches transcurridas":""):"")+ytx});
-  var parts=[];if(items.some(function(q){return q.partial;}))parts.push('<span><i class="cbg-k h"></i>Mes en curso</span>');if(items.some(function(q){return q.nd;}))parts.push('<span>s/d = sin datos</span>');if(anyY)parts.push('<span><i style="display:inline-block;width:16px;border-top:3px solid var(--texto);vertical-align:middle;margin-right:6px"></i>Mismo período del año anterior</span>');
+  var parts=[];if(items.some(function(q){return q.partial;}))parts.push('<span><i class="cbg-k h"></i>Mes en curso</span>');if(items.some(function(q){return q.nd;}))parts.push('<span>s/d = sin datos</span>');if(anyY)parts.push('<span><i class="cbg-k" style="background:color-mix(in srgb,var(--texto) 16%,transparent);width:14px"></i>Mismo período de '+(+tm[n-1].slice(0,4)-1)+(span?' y antes':'')+'</span>');
   var mxA=Math.max.apply(null,vals.map(function(q){return q==null?0:Math.abs(q);}).concat([1]));
   var rows=tm.slice().reverse().map(function(m){var aa=agg([m]),xx=aa[mSel],p0=sm(m,-1),pv0=D[p0]&&D[p0].disp>0?agg([p0])[mSel]:null,pr=D[m].parcial;
     return {k:m,lbl:capM(m).slice(0,3)+" "+m.slice(2,4),tag:pr?"en curso":"",amt:fmtM(xx,true),sub:(aa.dp>0&&aa.v!=null)?aa.v+" de "+aa.dp+" noches":"",w:xx==null?0:(occ?xx:Math.abs(xx)/mxA*100),on:m===sk,chip:pr?null:chipH(xx,pv0,capM(p0).slice(0,3).toLowerCase())};});
