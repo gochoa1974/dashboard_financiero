@@ -14,6 +14,7 @@
 <script src="../tema_cb_v1_2026-10-15_2125.js"></script>
 <script src="../graficos_cb_v1.2_2026-11-26_1319.js"></script>
 <script src="../comparar_cb_v2.2_2026-11-25_1950.js"></script>
+<!-- v4.10 (8 dic 2026): «Las miradas» pasa de Mi ingreso / PriceLabs / AirDNA a ADR PriceLabs / ADR AirDNA / ADR ajustado. ADR PriceLabs = (bruto − limpieza) ÷ noches. ADR AirDNA = (pago de Airbnb + extras del Centro de resoluciones) ÷ noches. ADR ajustado = (pago de la plataforma − costo real de limpieza) ÷ noches; el costo real se lee de Parámetros (costo_limpieza, vigente en la fecha de check-in). Base por defecto: ADR ajustado. «Cambiar» ofrece solo ADR PriceLabs, ADR AirDNA y ADR ajustado (se retiran «Mi ingreso» y la fórmula anterior de AirDNA). Tarjeta «De tus Ingresos a la tarifa por noche» también para ADR ajustado. Aviso de muestra pequeña. Usa glosario_cb_v1.11. Vuelta atrás: poner v4.9i. -->
 <!-- v4.9i (8 dic 2026): usa glosario_cb_v1.10 (solo cambia el texto de ayuda del dinero: «Ingreso ganado» / «Ingreso por ganar»). Hotelería no cambia en nada más: Noches vendidas, Noches disponibles y Ocupación se llaman igual. Vuelta atrás: poner v4.9h y glosario_cb_v1.9. -->
 <!-- v4.9h (26 nov 2026): «Una sola historia del dinero» (Paquete B) · «Cobro por cancelación». Lee Cancelaciones (cancel_cb_v1): en las reservas canceladas con cobro por política (tipos 1 y 2) solo cuentan como noches vendidas las que el huésped durmió; lo que Airbnb pagó por las noches libres sale del ADR y de la ocupación y aparece en el puente como «− Cobro por cancelación» (igual que en Ingresos). Cambian noches vendidas, ocupación, ADR y RevPAR. Sin datos de Cancelaciones todo sigue como en v4.9g y la pantalla lo avisa. Vuelta atrás: poner v4.9g y quitar cancel_cb_v1. -->
 <!-- v4.9g (26 nov 2026): «Una sola historia del dinero» (Paquete A). Tarjeta nueva «De tus Ingresos a la tarifa por noche»: Hospedaje neto (como en Ingresos) − limpieza neta [+ extensiones] = Mi ingreso ÷ noches vendidas = ADR. Fechas «1 ene – 25 nov 2026». NINGUNA cifra cambia. Vuelta atrás: poner v4.9f. -->
@@ -22,7 +23,7 @@
 <!-- v4.9d (25 nov 2026 20:48): barra de período unificada con Ingresos, Gastos y Resultados (hoja compartida barra_cb_v1): encabezado «Panel de hotelería» con el mismo estado (Al día / Desactualizado / Sin verificar), filtros y mes en una sola barra, la franja «Base» debajo. Se quita el título grande. Solo estilo y orden: no cambia ninguna cuenta ni filtro. Vuelta atrás: poner v4.9c. -->
 <!-- v4.9c (25 nov 2026 19:50): «Comparación» usa comparar_cb_v2.2 con el diseño nuevo (valores nunca girados, mes elegido en el encabezado, tarjeta al pasar el cursor, línea de promedio). Los gráficos propios de esta pantalla no cambian en esta fase. Nada se elimina. -->
 <!-- v4.9b (25 nov 2026 18:45): usa comparar_cb_v2.1 (los estilos de «Comparación» se cargan siempre; en pantalla ancha el gráfico se dibuja a su ancho real y la tabla queda junto a «Lo que se ve»). Nada se elimina. -->
-<script src="../glosario_cb_v1_10_2026-12-08_1430.js"></script>
+<script src="../glosario_cb_v1_11_2026-12-08_1936.js"></script>
 <script src="../cancel_cb_v1_2026-11-26_1600.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -167,12 +168,12 @@ body.cmpOn .sg,body.cmpOn .lec{display:none!important}
 .how .rg ul{margin:0;padding-left:18px;font-size:13px;line-height:1.5}
 .how .lk{display:inline-flex;align-items:center;min-height:44px;margin-top:8px;color:var(--acento-texto);font-weight:800;text-decoration:none}
 body[data-base=pl]{--acento:#3b6df0;--acento-t:#1d4ed8;--on-ac:#fff;--hero-a:#1e3a8a;--hero-b:#2f55c8;border-top:6px solid #3b6df0}
-body[data-base=adna]{--acento:#8b4bd1;--acento-t:#6d28d9;--on-ac:#fff;--hero-a:#4c1d95;--hero-b:#6d28d9;border-top:6px solid #8b4bd1}
-body[data-base=pl] .card.bc{border-top:4px solid var(--acento)}body[data-base=adna] .card.bc{border-top:4px solid var(--acento)}
-body[data-base=pl] .tg span.n{background:#1d4ed8;border-color:#1d4ed8;color:#fff}body[data-base=adna] .tg span.n{background:#6d28d9;border-color:#6d28d9;color:#fff}
-body[data-base=pl] .pchip[aria-pressed=true],body[data-base=adna] .pchip[aria-pressed=true]{background:var(--acento);border-color:var(--acento);color:#fff}
-body[data-base=pl] .sgm button[aria-pressed=true],body[data-base=adna] .sgm button[aria-pressed=true]{background:var(--acento);color:#fff}
-body[data-base=pl] .bstrip,body[data-base=adna] .bstrip{border-width:1.5px}
+body[data-base=adna],body[data-base=ab]{--acento:#8b4bd1;--acento-t:#6d28d9;--on-ac:#fff;--hero-a:#4c1d95;--hero-b:#6d28d9;border-top:6px solid #8b4bd1}
+body[data-base=pl] .card.bc{border-top:4px solid var(--acento)}body[data-base=adna] .card.bc,body[data-base=ab] .card.bc{border-top:4px solid var(--acento)}
+body[data-base=pl] .tg span.n{background:#1d4ed8;border-color:#1d4ed8;color:#fff}body[data-base=adna] .tg span.n,body[data-base=ab] .tg span.n{background:#6d28d9;border-color:#6d28d9;color:#fff}
+body[data-base=pl] .pchip[aria-pressed=true],body[data-base=adna] .pchip[aria-pressed=true],body[data-base=ab] .pchip[aria-pressed=true]{background:var(--acento);border-color:var(--acento);color:#fff}
+body[data-base=pl] .sgm button[aria-pressed=true],body[data-base=adna] .sgm button[aria-pressed=true],body[data-base=ab] .sgm button[aria-pressed=true]{background:var(--acento);color:#fff}
+body[data-base=pl] .bstrip,body[data-base=adna] .bstrip,body[data-base=ab] .bstrip{border-width:1.5px}
 .t3{margin-top:10px}.t3 table{width:100%;table-layout:fixed}.t3 th,.t3 td{text-align:center}
 .t3 thead th{padding:0 2px 8px;vertical-align:bottom;border-bottom:0}
 .t3 .ch{border-top:4px solid var(--c);background:color-mix(in srgb,var(--c) 13%,transparent);border-radius:8px 8px 0 0;padding:6px 2px;text-transform:none;letter-spacing:0}
@@ -182,6 +183,17 @@ body[data-base=pl] .bstrip,body[data-base=adna] .bstrip{border-width:1.5px}
 .t3 td{padding:10px 2px;font-weight:800;font-size:13.5px}.t3 td small{display:block;font-size:10.5px;font-weight:600;color:var(--texto-2);line-height:1.25}
 .t3 td.on{background:color-mix(in srgb,var(--c) 11%,transparent)}
 .t3 td.occ{color:var(--texto-2);font-weight:700}
+.t3 tr.gr th{padding:0 2px;border-bottom:0;text-align:left;font-size:10.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;vertical-align:bottom}
+.t3 tr.gr th.g1{background:color-mix(in srgb,var(--texto) 11%,transparent);color:var(--texto-2);border-radius:10px 10px 0 0;padding:6px 10px}
+.t3 tr.gr th.g2{background:var(--hero-a);color:#fff;border-radius:10px 10px 0 0;padding:6px 10px}
+.t3 .ch .fm{display:block;font-size:10.5px;font-weight:600;color:var(--texto-2);line-height:1.3;margin-top:5px;padding:0 4px;text-transform:none;letter-spacing:0}
+.t3 tr.adr td{font-size:20px;letter-spacing:-.01em}
+.t3 td small.up{color:var(--ok);font-weight:800}.t3 td small.dn{color:var(--err);font-weight:800}
+.t3w{display:inline-block;margin:2px 0 8px;padding:4px 11px;border-radius:99px;background:color-mix(in srgb,var(--pendiente) 16%,var(--tarjeta));border:1px solid var(--pendiente);color:var(--texto);font-size:12px;font-weight:800}
+.t3n a{color:var(--acento-t);font-weight:800}
+.t3f{display:none;margin:10px 0 0;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--texto) 6%,transparent);font-size:12.5px;line-height:1.5}.t3f div+div{margin-top:4px}
+.t3 .lgs{display:none}
+@media(max-width:560px){.t3 .ch .fm{display:none}.t3f{display:block}.t3 tr.gr th.g1 .lgl{display:none}.t3 tr.gr th.g1 .lgs{display:inline}.t3 tr.gr th{font-size:9.5px;letter-spacing:.04em}.t3 tr.gr th.g1,.t3 tr.gr th.g2{padding:6px}.t3 th.rh{width:28%}}
 .basech{border:1.5px solid var(--acento);color:var(--acento-t)}
 .basech.on{background:var(--acento);color:var(--on-ac)}
 .bstrip{display:flex;align-items:center;gap:10px;background:color-mix(in srgb,var(--acento) 12%,var(--tarjeta));border:1px solid var(--acento);border-radius:14px;padding:6px 6px 6px 12px;margin:2px 0 10px;font-size:12.5px;line-height:1.4}
@@ -269,8 +281,10 @@ body.cmpOn #puente{display:none!important}
     <section class="card g3" id="tres" aria-labelledby="t3h">
       <div class="gl-h" id="t3h"></div>
       <div class="d" id="t3d"></div>
-      <div class="t3"><table><thead><tr><th></th><th><div class="ch" style="--c:#0b7a55"><b>Mi ingreso</b><small>Neto<br>sin limpieza</small></div></th><th><div class="ch" style="--c:#3b6df0"><b>PriceLabs</b><small>Bruto<br>sin limpieza</small></div></th><th><div class="ch" style="--c:#8b4bd1"><b>AirDNA</b><small>Bruto<br>con limpieza</small></div></th></tr></thead><tbody id="t3b"></tbody></table></div>
-      <p class="note" id="t3n"></p>
+      <div class="t3w" id="t3w" hidden></div>
+      <div class="t3"><table><thead id="t3t"></thead><tbody id="t3b"></tbody></table></div>
+      <div class="t3f" id="t3f"></div>
+      <p class="note t3n" id="t3n"></p>
     </section>
     <section class="card g3" id="puente" aria-labelledby="brH" hidden>
       <h2 id="brH">De tus Ingresos a la tarifa por noche</h2>
@@ -341,17 +355,19 @@ function build(){
   RES.forEach(function(r){if(r.fecha_inicio&&(!MINF||r.fecha_inicio<MINF))MINF=r.fecha_inicio;});
   FIRST=MINF.slice(0,7);
   var m=FIRST;
-  while(m<=CM){D[m]={hn:0,xt:0,vend:0,disp:0,neto:0,bru:0,bl:0,cb:0,cbr:0,res:0,nch:0,ls:0,ln:0,rl:0,canc:null,nl:[],parcial:m===CM,primero:m===FIRST};
+  while(m<=CM){D[m]={hn:0,xt:0,vend:0,disp:0,neto:0,bru:0,bl:0,aj:0,air:0,cb:0,cbr:0,res:0,nch:0,ls:0,ln:0,rl:0,canc:null,nl:[],parcial:m===CM,primero:m===FIRST};
     var a=m===FIRST?MINF:m+"-01",b=m===CM?addD(HOY,-1):m+"-"+String(dim(m)).padStart(2,"0");
     D[m].disp=b>=a?diff(a,b)+1:0;D[m]._a=a;D[m]._b=b;m=sm(m,1);}
-  var seen={},blk={};BLQ=0;
+  var seen={},blk={};BLQ=0;AJOK=!!(LIMP&&LIMP.b&&LIMP.b.length);
+  /* extras que cobra el Centro de resoluciones por reserva (suman a «ADR AirDNA»; las extensiones ya van aparte) */
+  var CR={};ADI.forEach(function(a){if(a.medio_cobro==="CENTRO DE RESOLUCIONES"&&a.codigo_confirmacion&&!/xtensi/i.test((a.concepto||"")+(a.item||"")))CR[a.codigo_confirmacion]=(CR[a.codigo_confirmacion]||0)+(+a.monto||0);});
   RES.forEach(function(r){var ns=+r.noches||0;if(!ns||!r.fecha_inicio)return;
     var bruR=+r.ingresos_brutos||(+r.monto||0),lp=(r.origen==="Airbnb"&&bruR>0)?(+r.tarifa_limpieza||0):0;
-    var neto=(+r.monto||0)-lp*(+r.monto||0)/(bruR||1),bru=bruR-lp,ck=r.fecha_inicio.slice(0,7);
+    var neto=(+r.monto||0)-lp*(+r.monto||0)/(bruR||1),bru=bruR-lp,ck=r.fecha_inicio.slice(0,7),lim=AJOK?limEn(r.fecha_inicio):null,aj=lim==null?0:(+r.monto||0)-lim,air=(+r.monto||0)+(CR[r.codigo_confirmacion]||0);
     if(D[ck]){D[ck].res++;D[ck].nch+=ns;D[ck].nl.push(ns);if(r.fecha_reserva){D[ck].rl++;D[ck].ls+=Math.max(diff(r.fecha_reserva,r.fecha_inicio),0);D[ck].ln++;}}
     var kx=CK.by[r.codigo_confirmacion],nc=kx?kx.nc:ns;   /* v4.9h · solo cuentan las noches que el huésped durmió */
     for(var i=0;i<nc;i++){var d=addD(r.fecha_inicio,i),k=d.slice(0,7),x=D[k];if(!x||d>x._b||d<x._a)continue;
-      x.neto+=neto/ns;x.hn+=(+r.monto||0)/ns;x.bru+=bru/ns;x.bl+=bruR/ns;var y=DY[d]||(DY[d]={v:0,x:0,n:0,b:0,bl:0});y.h=(y.h||0)+(+r.monto||0)/ns;y.n+=neto/ns;y.b+=bru/ns;y.bl+=bruR/ns;if(!seen[d]){seen[d]=1;x.vend++;y.v=1;}}
+      x.neto+=neto/ns;x.hn+=(+r.monto||0)/ns;x.bru+=bru/ns;x.bl+=bruR/ns;x.aj+=aj/ns;x.air+=air/ns;var y=DY[d]||(DY[d]={v:0,x:0,n:0,b:0,bl:0});y.h=(y.h||0)+(+r.monto||0)/ns;y.n+=neto/ns;y.b+=bru/ns;y.bl+=bruR/ns;y.aj=(y.aj||0)+aj/ns;y.air=(y.air||0)+air/ns;if(!seen[d]){seen[d]=1;x.vend++;y.v=1;}}
     /* lo pagado por las noches libres = Cobro por cancelación: va al Hospedaje neto de su mes de llegada (como en Ingresos), no a noches, ocupación ni ADR */
     if(kx){var cd0=r.fecha_inicio,xc0=D[cd0.slice(0,7)];if(xc0&&cd0>=xc0._a&&cd0<=xc0._b){var cb0=(+r.monto||0)*kx.nl/ns;xc0.hn+=cb0;xc0.cb+=cb0;xc0.cbr++;var yc=DY[cd0]||(DY[cd0]={v:0,x:0,n:0,b:0,bl:0});yc.h=(yc.h||0)+cb0;yc.cb=(yc.cb||0)+cb0;yc.cbr=(yc.cbr||0)+1;}}});
   /* extensiones de estadía: noches extra pagadas aparte (Adicionales), con su check-in y noches */
@@ -360,15 +376,43 @@ function build(){
       for(var j=0;j<+a.noches;j++){var dc=addD(a.checkin,j),xc=D[dc.slice(0,7)];if(!xc||dc>xc._b||dc<xc._a||seen[dc]||blk[dc])continue;blk[dc]=1;xc.disp--;BLQ++;(DY[dc]||(DY[dc]={v:0,x:0,n:0,b:0,bl:0})).x=1;}return;}
     var monto=+a.monto||0,n=+a.noches,ck=a.checkin.slice(0,7);
     if(D[ck]){D[ck].nch+=n;}
-    for(var i=0;i<n;i++){var d=addD(a.checkin,i),k=d.slice(0,7),x=D[k];if(!x||d>x._b||d<x._a)continue;x.neto+=monto/n;x.xt+=monto/n;x.bru+=monto/n;x.bl+=monto/n;var y=DY[d]||(DY[d]={v:0,x:0,n:0,b:0,bl:0});y.e=(y.e||0)+monto/n;y.n+=monto/n;y.b+=monto/n;y.bl+=monto/n;if(!seen[d]){seen[d]=1;x.vend++;y.v=1;}}});
+    for(var i=0;i<n;i++){var d=addD(a.checkin,i),k=d.slice(0,7),x=D[k];if(!x||d>x._b||d<x._a)continue;x.neto+=monto/n;x.xt+=monto/n;x.bru+=monto/n;x.bl+=monto/n;x.aj+=monto/n;x.air+=monto/n;var y=DY[d]||(DY[d]={v:0,x:0,n:0,b:0,bl:0});y.e=(y.e||0)+monto/n;y.n+=monto/n;y.b+=monto/n;y.bl+=monto/n;y.aj=(y.aj||0)+monto/n;y.air=(y.air||0)+monto/n;if(!seen[d]){seen[d]=1;x.vend++;y.v=1;}}});
   if(CANC){Object.keys(D).forEach(function(k){D[k].canc=0;});
     CANC.forEach(function(c){var k=String(c.checkin||"").slice(0,7);if(D[k])D[k].canc++;});}
 }
 function months(a,b){var o=[],m=a;while(m<=b){if(D[m])o.push(m);m=sm(m,1);}return o;}
 function sum(ms,fn){return ms.reduce(function(s,m){return s+fn(m);},0);}
 var DY={};
-var BASE=(function(){try{var b=localStorage.getItem("cb_base_hot");return b==="pl"||b==="adna"?b:"mi";}catch(e){return "mi";}})();
-var BS={mi:{n:"Mi ingreso"},pl:{n:"PriceLabs"},adna:{n:"AirDNA"}};
+var BASE=(function(){try{var b=localStorage.getItem("cb_base_hot");return b==="pl"||b==="adna"?b:"aj";}catch(e){return "aj";}})();
+/* v4.10 · tres bases: aj = ADR ajustado (la de Gustavo, por defecto), pl = ADR PriceLabs, adna = ADR AirDNA. «ab» (Airbnb) y «mi» (Neto sin limpieza) se retiraron del selector: el motor aún las calcula pero ya no se pueden elegir; una elección vieja guardada vuelve a «aj». */
+var BW={aj:"ajustado",pl:"PriceLabs",adna:"AirDNA",ab:"Airbnb",mi:"neto"};
+var NMB={aj:"ADR ajustado",pl:"ADR PriceLabs",adna:"ADR AirDNA",ab:"Airbnb",mi:"Neto sin limpieza"};
+var TGB={aj:[["Neto","n"],["Todo descontado"]],pl:[["Bruto","n"],["Sin limpieza"]],adna:[["Pago de Airbnb","n"],["Con limpieza"]],ab:[["Bruto","n"],["Con limpieza"]],mi:[["Neto","n"],["Sin limpieza"]]};
+/* costo real de limpieza: se lee de Parámetros (costo_limpieza, con su historial y excepciones) y se guarda en este aparato */
+var PARAM_URL="https://script.google.com/macros/s/AKfycbxJX9a0T36KJWdDB4sGZ0FAGufRCTRwQgxmUwGQqZAlXu5754Jh2ghxv6nU8wkMmqV8xw/exec";
+var LIMP=ld("cb_hot_limp_v1"),AJOK=false;
+function limEn(d){
+  if(!LIMP||!LIMP.b||!LIMP.b.length)return null;
+  var v=null,i;for(i=0;i<LIMP.b.length;i++)if(LIMP.b[i][0]<=d)v=LIMP.b[i][1];
+  if(v==null)v=LIMP.b[0][1];
+  var x=LIMP.x||[];for(i=0;i<x.length;i++)if(d>=x[i][0]&&(!x[i][1]||d<=x[i][1]))v=x[i][2];
+  return v;}
+function limT(){var v=limEn(HOY);return v==null?null:f2(v);}
+function limVar(){return !!(LIMP&&LIMP.b&&(LIMP.b.length>1||(LIMP.x&&LIMP.x.length)));}
+function aplicarLimp(j){
+  var p=j&&j.ok&&j.parametros&&j.parametros.costo_limpieza;if(!p||!p.bases||!p.bases.length)return false;
+  function nv(x){var n=Number(String(x).replace(",","."));return isFinite(n)&&x!==""&&x!=null?n:null;}
+  var b=p.bases.map(function(z){return [String(z.desde||"").slice(0,10),nv(z.valor)];}).filter(function(z){return z[0]&&z[1]!=null;}).sort(function(a,c){return a[0]<c[0]?-1:a[0]>c[0]?1:0;});
+  var x=(p.excepciones||[]).map(function(z){return [String(z.desde||"").slice(0,10),z.hasta?String(z.hasta).slice(0,10):"",nv(z.valor)];}).filter(function(z){return z[0]&&z[2]!=null;});
+  if(!b.length)return false;
+  var nuevo={b:b,x:x,t:Date.now()},igual=!!LIMP&&JSON.stringify([LIMP.b,LIMP.x])===JSON.stringify([b,x]);
+  LIMP=nuevo;try{localStorage.setItem("cb_hot_limp_v1",JSON.stringify(nuevo));}catch(e){}
+  return !igual;}
+function cargarLimp(){
+  var k=null;try{k=localStorage.getItem("cimablanca_clave");}catch(e){}
+  if(!k)return;
+  fetch(PARAM_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({clave:k,accion:"listar"})})
+   .then(function(r){return r.json();}).then(function(j){if(aplicarLimp(j)&&RES.length)mostrar(false);}).catch(function(){});}
 function bas(){return BASE==="pl"?"booked":"checkin";}
 function medOf(a){if(!a.length)return null;var s=a.slice().sort(function(x,y){return x-y;}),n=s.length;return n%2?s[(n-1)/2]:(s[n/2-1]+s[n/2])/2;}
 function fd(d){return (+d.slice(8))+" "+MN[+d.slice(5,7)-1].slice(0,3);}
@@ -379,9 +423,10 @@ function rstats(inR,basis){var nl=[],ld=[],nc=0;
   if(basis!=="booked")ADI.forEach(function(a){if(!/xtensi/i.test((a.concepto||"")+(a.item||""))||a.medio_cobro==="SIN PAGO"||!a.checkin||!(+a.noches>0))return;if(inR(a.checkin))nc+=+a.noches;});
   return {rs:nl.length,nl:nl,nc:nc,ld:ld};}
 function fin(v,dp,nt,br,bl,st,cc,rsC,hx){hx=hx||{h:null,e:0,c:0,cr:0};
-  var pk=BASE==="mi"?nt:BASE==="pl"?br:bl,rs=st.rs,ls=0;st.ld.forEach(function(x){ls+=x;});
+  var AJ=AJOK&&hx.aj!=null?hx.aj:null,AIR=hx.air!=null?hx.air:null;
+  var pk=BASE==="mi"?nt:BASE==="pl"?br:BASE==="ab"?bl:BASE==="adna"?AIR:AJ,rs=st.rs,ls=0;st.ld.forEach(function(x){ls+=x;});
   var lead=st.ld.length?ls/st.ld.length:null,lm=medOf(st.ld);
-  return {hosp:hx.h,ext:hx.e,cob:hx.c||0,cobr:hx.cr||0,v:v,dp:dp,nt:nt,rs:rs,occ:dp>0?v/dp*100:null,adr:v>0?pk/v:null,adrn:v>0?nt/v:null,adrb:v>0?br/v:null,adrl:v>0?bl/v:null,rev:dp>0?pk/dp:null,revn:dp>0?nt/dp:null,
+  return {hosp:hx.h,ext:hx.e,cob:hx.c||0,cobr:hx.cr||0,v:v,dp:dp,nt:nt,rs:rs,occ:dp>0?v/dp*100:null,adr:v>0&&pk!=null?pk/v:null,adra:v>0&&AJ!=null?AJ/v:null,adrd:v>0&&AIR!=null?AIR/v:null,ajv:AJ,reva:dp>0&&AJ!=null?AJ/dp:null,adrn:v>0?nt/v:null,adrb:v>0?br/v:null,adrl:v>0?bl/v:null,rev:dp>0&&pk!=null?pk/dp:null,revn:dp>0?nt/dp:null,
     alos:rs>0?st.nc/rs:null,med:medOf(st.nl),lead:lead,leadMed:lm,leadSel:BASE==="pl"?lm:lead,ln:st.ld.length,canc:cc,tasa:cc!=null&&(rsC+cc)>0?cc/(rsC+cc)*100:null};}
 function agg(ms){
   var set={};ms.forEach(function(m){set[m]=1;});
@@ -389,18 +434,18 @@ function agg(ms){
   var v=sum(ms,function(m){return D[m].vend;}),dp=sum(ms,function(m){return D[m].disp;}),nt=sum(ms,function(m){return D[m].neto;}),br=sum(ms,function(m){return D[m].bru;}),bl=sum(ms,function(m){return D[m].bl;});
   var st=rstats(inR,bas()),stC=bas()==="booked"?rstats(inR,"checkin"):st;
   var cc=CANC&&ms.length&&ms.every(function(m){return D[m].canc!=null;})?sum(ms,function(m){return D[m].canc;}):null;
-  return fin(v,dp,nt,br,bl,st,cc,stC.rs,{h:sum(ms,function(m){return D[m].hn;}),e:sum(ms,function(m){return D[m].xt;}),c:sum(ms,function(m){return D[m].cb;}),cr:sum(ms,function(m){return D[m].cbr;})});
+  return fin(v,dp,nt,br,bl,st,cc,stC.rs,{h:sum(ms,function(m){return D[m].hn;}),e:sum(ms,function(m){return D[m].xt;}),c:sum(ms,function(m){return D[m].cb;}),cr:sum(ms,function(m){return D[m].cbr;}),aj:sum(ms,function(m){return D[m].aj;}),air:sum(ms,function(m){return D[m].air;})});
 }
 /* ventana móvil de fechas (7, 30, 365 días), siempre hasta ayer */
 function winOf(){var n=WIN[per],b=addD(HOY,-1);return {n:n,a:addD(b,-(n-1)),b:b};}
 function prevWinOf(){var w=winOf(),b=addD(w.a,-1);return {n:w.n,a:addD(b,-(w.n-1)),b:b};}
 function aggW(a,b){
-  var a0=a<MINF?MINF:a,v=0,dp=0,nt=0,br=0,bl=0,hh=0,ee=0,cc0=0,cr0=0;
-  for(var d=a0;d<=b;d=addD(d,1)){var y=DY[d];if(!(y&&y.x))dp++;if(y){v+=y.v;nt+=y.n;br+=y.b;bl+=y.bl;hh+=y.h||0;ee+=y.e||0;cc0+=y.cb||0;cr0+=y.cbr||0;}}
+  var a0=a<MINF?MINF:a,v=0,dp=0,nt=0,br=0,bl=0,hh=0,ee=0,cc0=0,cr0=0,aj0=0,air0=0;
+  for(var d=a0;d<=b;d=addD(d,1)){var y=DY[d];if(!(y&&y.x))dp++;if(y){v+=y.v;nt+=y.n;br+=y.b;bl+=y.bl;aj0+=y.aj||0;air0+=y.air||0;hh+=y.h||0;ee+=y.e||0;cc0+=y.cb||0;cr0+=y.cbr||0;}}
   function inR(d){return d>=a&&d<=b;}
   var st=rstats(inR,bas()),stC=bas()==="booked"?rstats(inR,"checkin"):st;
   var cc=CANC?CANC.filter(function(c){var k=String(c.checkin||"").slice(0,10);return k>=a&&k<=b;}).length:null;
-  return fin(v,dp,nt,br,bl,st,cc,stC.rs,{h:hh,e:ee,c:cc0,cr:cr0});
+  return fin(v,dp,nt,br,bl,st,cc,stC.rs,{h:hh,e:ee,c:cc0,cr:cr0,aj:aj0,air:air0});
 }
 
 /* ===== filtros (mismas reglas que Ingresos, Gastos y Resultados) ===== */
@@ -463,9 +508,10 @@ function dlt(a,b,tipo){
 function render(){
   CBC.render();document.body.classList.toggle("cmpOn",CBC.active());
   var r=rango(),ms=months(r[0],r[1]);
-  document.body.setAttribute("data-base",BASE);var tc=document.querySelector("meta[name=theme-color]");if(tc)tc.content=BASE==="pl"?"#1e3a8a":BASE==="adna"?"#4c1d95":"#0a2233";
-  MET.adr.label=BASE==="mi"?"ADR (neto por noche)":BASE==="pl"?"ADR (bruto, sin limpieza)":"ADR (bruto, con limpieza)";MET.rev.label=BASE==="mi"?"RevPAR (neto)":"RevPAR (bruto)";
-  $("bstrip").className="bstrip"+(BASE==="mi"?" ne":"");$("bstripT").innerHTML=BASE==="mi"?"<b>Base: Mi ingreso real</b> · neto y sin limpieza.":BASE==="pl"?"<b>Calculado como PriceLabs:</b> bruto (antes de comisión) y sin limpieza.":"<b>Calculado como AirDNA:</b> bruto, con limpieza y sin tarifa de servicio.";
+  document.body.setAttribute("data-base",BASE);var tc=document.querySelector("meta[name=theme-color]");if(tc)tc.content=BASE==="pl"?"#1e3a8a":(BASE==="adna"||BASE==="ab")?"#4c1d95":"#0a2233";
+  MET.adr.label="ADR "+BW[BASE];MET.rev.label="RevPAR "+BW[BASE];
+  var BSTR={aj:"<b>Base: ADR ajustado</b> · neto de comisión y de lo que gastas en limpiar"+(limT()?" ("+limT()+" por estadía).":". Falta leer el costo real de Parámetros.")+"",pl:"<b>Calculado como PriceLabs:</b> bruto (antes de comisión) y sin limpieza.",adna:"<b>Calculado como AirDNA:</b> lo que Airbnb te paga, con limpieza, más los extras del Centro de resoluciones.",ab:"<b>Base: Airbnb</b> · bruto con limpieza y sin tarifa de servicio al huésped.",mi:"<b>Base: Neto sin limpieza</b> · después de la comisión y sin la limpieza que te llega."};
+  $("bstrip").className="bstrip"+(BASE==="aj"||BASE==="mi"?" ne":"");$("bstripT").innerHTML=BSTR[BASE];
   avisoR();
   $("mnav").style.display=per==="mes"?"flex":"none";
   $("mLbl").textContent=ml(cur);
@@ -476,13 +522,14 @@ function render(){
   $("hL").innerHTML=GLO.inline("ocupacion","Ocupación")+" · "+etq;
   $("hN").className="n";$("hN").innerHTML=a.occ==null?'<span style="font-size:.5em">Sin datos</span>':num(a.occ,1)+'<sup style="margin-left:2px">%</sup>';
   $("hS").textContent=a.dp?(a.v+" de "+a.dp+" noches disponibles vendidas"):"Este período aún no tiene noches transcurridas";
-  var bn=BASE==="mi"?"neto":"bruto";$("hM").innerHTML='<span class="pill">ADR '+bn+' '+nz(f2(a.adr))+'</span><span class="pill">RevPAR '+bn+' '+nz(f2(a.rev))+'</span>';
+  var bn=BW[BASE];$("hM").innerHTML='<span class="pill">ADR '+bn+' '+nz(f2(a.adr))+'</span><span class="pill">RevPAR '+bn+' '+nz(f2(a.rev))+'</span>';
   var CT=a.canc==null?null:String(a.canc);
   var pa=null;if(win){var pw=prevWinOf();if(pw.a>=MINF)pa=aggW(pw.a,pw.b);}else{var pm=prevMs();pa=pm?agg(pm):null;}
-  var TG=BASE==="mi"?[["Neto","n"],[HASLP?"Sin limpieza":"Incluye limpieza"]]:BASE==="pl"?[["Bruto","n"],[HASLP?"Sin limpieza":"Incluye limpieza"]]:[["Bruto","n"],["Con limpieza"]];
+  var TG=(BASE==="mi"||BASE==="pl")?[[BASE==="mi"?"Neto":"Bruto","n"],[HASLP?"Sin limpieza":"Incluye limpieza"]]:TGB[BASE];
   $("hD").innerHTML=pa?dlt(a.occ,pa.occ,"pts").replace("class=\"dl up\"","class=\"dl\"").replace("class=\"dl dn\"","class=\"dl\""):"";
-  var adrNote=BASE==="mi"?"Lo que recibes por noche vendida, sin comisión de plataforma · bruto "+nz(f2(a.adrb)):(BASE==="pl"?"Lo que paga el huésped, antes de comisión":"Lo que paga el huésped, con limpieza")+" · tu neto "+nz(f2(a.adrn));
-  var revNote=BASE==="mi"?"Lo que rinde cada noche disponible, se venda o no":"ADR × ocupación · tu neto "+nz(f2(a.revn));
+  var AN={aj:"Lo que te depositan menos lo que gastas en limpiar, por noche vendida · PriceLabs "+nz(f2(a.adrb)),pl:"Lo que paga el huésped por dormir, antes de comisión · tu ajustado "+nz(f2(a.adra)),adna:"Lo que Airbnb te paga, con limpieza · tu ajustado "+nz(f2(a.adra)),ab:"Lo que paga el huésped, con limpieza · tu ajustado "+nz(f2(a.adra)),mi:"Lo que recibes por noche vendida, sin comisión ni limpieza · tu ajustado "+nz(f2(a.adra))};
+  var adrNote=AN[BASE];
+  var revNote=BASE==="aj"?"Lo que rinde cada noche disponible, se venda o no":"ADR × ocupación · tu ajustado "+nz(f2(a.reva));
   var pl=BASE==="pl";
   $("sg").innerHTML=
     tarjeta("ADR · tarifa por noche",f2(a.adr),adrNote,{cls:" bc",k:"adr",tg:TG,dl:pa?dlt(a.adr,pa.adr):""})+
@@ -495,7 +542,7 @@ function render(){
   var tm=per==="mes"?months(sm(cur,-5),cur):ms;
   $("mT").textContent=per==="mes"?"Últimos meses":"Mes a mes";
   $("mD").textContent=per==="mes"?"Los 6 meses hasta "+ml(cur)+". Las barras rayadas son meses en curso (solo noches ya transcurridas).":etq.charAt(0).toUpperCase()+etq.slice(1)+" · cada barra es un mes.";
-  var bw2=BASE==="mi"?"neto":"bruto",SEG=[["occ","Ocupación"],["adr","ADR "+bw2],["rev","RevPAR "+bw2]];
+  var bw2=BW[BASE],SEG=[["occ","Ocupación"],["adr","ADR "+bw2],["rev","RevPAR "+bw2]];
   $("mSeg").innerHTML=SEG.map(function(s){return '<button data-mt="'+s[0]+'" aria-pressed="'+(mSel===s[0])+'">'+s[1]+'</button>';}).join("");
   grafico(tm);
   lectura(tm);
@@ -504,14 +551,12 @@ function render(){
     return '<tr class="'+(D[m].parcial?'par ':'')+(m===cur&&per==="mes"?'sel':'')+'"><td>'+ab(m)+'</td><td>'+nz(pc(x.occ))+'</td><td>'+(x.dp?x.v+"/"+x.dp:"Sin datos")+'</td><td>'+nz(f2(x.adr))+'</td><td>'+nz(f2(x.rev))+'</td><td>'+(function(){var dv=BASE==="pl"?x.med:x.alos;return dv==null?"Sin datos":num(dv,1);})()+'</td><td>'+(x.leadSel==null?"Sin datos":num(x.leadSel,0)+" d")+'</td><td>'+(x.canc==null?"Sin datos":x.canc)+'</td></tr>';}).join("");
   $("thA").textContent="ADR "+bw2;$("thR").textContent="RevPAR "+bw2;
   tres();puente(a);
-  var pl2=BASE==="pl",ad2=BASE==="adna";
+  var pl2=BASE==="pl",NM=NMB[BASE];
   var IT=[["ocupacion","Ocupación","Noches vendidas ÷ noches disponibles",pc(a.occ)==null?"":"Ahora: "+a.v+" ÷ "+a.dp+" = "+pc(a.occ)],
-   ["adr","ADR · tarifa por noche",pl2?"PriceLabs · ingreso bruto de hospedaje ÷ noches vendidas":ad2?"AirDNA · ingreso bruto con limpieza ÷ noches vendidas":"Mi ingreso · ingreso neto de hospedaje ÷ noches vendidas",
-     pl2?"Bruto: antes de la comisión de Airbnb u otra plataforma (OTA)"+(HASLP?", y sin la tarifa de limpieza.":", pero incluye la limpieza (el maestro aún no la trae).")
-     :ad2?"Bruto con la limpieza incluida y sin la tarifa de servicio al huésped.":"Neto: se calcula sin la comisión de Airbnb ni de otras plataformas (OTA)"+(HASLP?" y sin la tarifa de limpieza.":", pero incluye la limpieza (el maestro aún no la trae).")],
-   ["revpar","RevPAR",(pl2?"PriceLabs · ingreso bruto":ad2?"AirDNA · ingreso bruto con limpieza":"Mi ingreso · ingreso neto")+" ÷ noches disponibles","Es lo mismo que ADR × ocupación"],
-   ["duracion","Duración de estadía",pl2?"PriceLabs · mediana de noches de las reservas hechas en el período":(ad2?"AirDNA":"Mi ingreso")+" · noches por reserva con check-in en el período",pl2?"Como PriceLabs: por fecha de reserva":"Mediana y promedio"],
-   ["ventana","Ventana de reserva",pl2?"PriceLabs · mediana de días entre reservar y llegar, de las reservas hechas en el período":(ad2?"AirDNA":"Mi ingreso")+" · promedio de días entre reservar y llegar, de las reservas con check-in en el período",""],
+   ["adr","ADR · tarifa por noche",adrF()[BASE],adrX()[BASE]],
+   ["revpar","RevPAR",NM+" · ingreso ÷ noches disponibles","Es lo mismo que ADR × ocupación"],
+   ["duracion","Duración de estadía",pl2?"PriceLabs · mediana de noches de las reservas hechas en el período":NM+" · noches por reserva con check-in en el período",pl2?"Como PriceLabs: por fecha de reserva":"Mediana y promedio"],
+   ["ventana","Ventana de reserva",pl2?"PriceLabs · mediana de días entre reservar y llegar, de las reservas hechas en el período":NM+" · promedio de días entre reservar y llegar, de las reservas con check-in en el período",""],
    ["cancelaciones","Cancelaciones","Reservas canceladas, por fecha de check-in",""]];
   $("how").innerHTML=IT.map(function(i){return '<div class="it"><b>'+i[1]+'</b><div class="fx">'+i[2]+'</div>'+(i[3]?'<div class="ex">'+i[3]+'</div>':'')+'</div>';}).join("")
    +'<div class="rg"><div class="rt">Reglas</div><ul><li>Disponible = cada día hasta ayer, menos las noches bloqueadas o de cortesía.</li><li>Datos de este aparato: maestro generado '+(GEN?genTxt().replace("Datos del ",""):"sin fecha")+' · '+RES.length+' reservas · '+NLP+' de '+NAIR+' de Airbnb con limpieza · '+NFR+' con fecha de reserva.</li><li>PriceLabs y AirDNA son marcas de sus respectivos dueños; Cima Blanca no está afiliada a ellas. Las bases replican sus metodologías públicas solo para comparar.</li><li>Una noche de cortesía (regalada, sin pago) se trata como bloqueada: no cuenta como vendida ni como disponible, y no tiene ingreso.'+(BLQ?' En este rango hay '+BLQ+'.':'')+'</li><li>La noche de salida no cuenta.</li>'+(CK.n?'<li>Una reserva cancelada con cobro por política solo cuenta las noches que el huésped durmió. Lo que Airbnb pagó por las noches libres es «Cobro por cancelación»: va a Ingresos, no a la ocupación ni al ADR ('+CK.n+(CK.n===1?' reserva':' reservas')+' con ese ajuste).</li>':'')+(CK.ok?'':'<li>'+(window.CBK?CBK.sinDatos:'Sin datos de Cancelaciones.')+'</li>')+(CK.malos&&CK.malos.length?'<li>'+(function(X){return 'Cancelaciones tiene '+X.malos.length+(X.malos.length===1?' caso':' casos')+' que no coincide'+(X.malos.length===1?'':'n')+' con su reserva (noches distintas): no se ajust'+(X.malos.length===1?'ó':'aron')+' ('+X.malos.map(function(c){return String(c).replace(/[<>&]/g,"");}).join(', ')+').';})(CK)+'</li>':'')+baseRules()+'<li>Comisión de Airbnb: 3% en reservas hechas hasta el 11 abr 2026 y 15,5% desde el 18 abr; por eso el ADR neto no es comparable entre ambas etapas.</li>'+(EXTN?'<li>Las extensiones de estadía pagadas suman sus noches y su ingreso.</li>':'')+'</ul></div>'
@@ -520,41 +565,71 @@ function render(){
 /* ===== «Las tres miradas»: el mismo período calculado con las tres bases ===== */
 /* v4.9g · puente: del Hospedaje neto de Ingresos al ADR (solo en la base «Mi ingreso»; las otras dos bases ya muestran su propia cuenta en «Las tres miradas») */
 function puente(a){
-  var c=$("puente"),ok=BASE==="mi"&&a&&a.v>0&&a.hosp!=null&&a.hosp>0.004&&a.adr!=null;
+  var c=$("puente"),aj=BASE==="aj",N=a?(aj?a.ajv:a.nt):null,ok=(BASE==="mi"||aj)&&a&&a.v>0&&a.hosp!=null&&a.hosp>0.004&&a.adr!=null&&N!=null;
   c.hidden=!ok;if(!ok)return;
-  var cob=a.cob||0,c2=function(x){return Math.round(x*100)/100;},lim=c2(c2(a.hosp)-c2(cob)-(c2(a.nt)-c2(a.ext))),h="";   /* limpieza sale de las cifras ya redondeadas: lo que ves siempre suma */
-  $("brD").textContent=etqF().charAt(0).toUpperCase()+etqF().slice(1)+" · cómo sale tu ADR neto desde lo que ves en Ingresos.";
+  var cob=a.cob||0,c2=function(x){return (x<0?-1:1)*Number(Math.abs(x).toFixed(2));},lim=c2(c2(a.hosp)-c2(cob)-(c2(N)-c2(a.ext))),h="";   /* la limpieza sale de las cifras ya redondeadas: lo que ves siempre suma */
+  $("brD").textContent=etqF().charAt(0).toUpperCase()+etqF().slice(1)+" · cómo sale tu ADR "+(aj?"ajustado":"neto")+" desde lo que ves en Ingresos.";
   function row(t,s,v,cls){return '<div'+(cls?' class="'+cls+'"':'')+'><span>'+t+(s?'<small>'+s+'</small>':'')+'</span><b'+(cls&&cls.indexOf("n")>=0?' class="neg"':'')+'>'+v+'</b></div>';}
   h+=row("Hospedaje neto",cob>0.004?"Airbnb neto + Directas, como en Ingresos: noches dormidas + cobro por cancelación":"Airbnb neto + Directas de las noches vendidas, como en Ingresos",f2(a.hosp));
   if(cob>0.004)h+='<div><span>− Cobro por cancelación<small>'+(a.cobr||0)+((a.cobr||0)===1?' reserva cancelada':' reservas canceladas')+' · no es noche vendida</small></span><b class="neg">'+f2(cob)+'</b></div>';
-  if(lim>0.004)h+='<div><span>− Limpieza (neta de comisión)<small>No es ingreso por noche: se cobra aparte</small></span><b class="neg">'+f2(lim)+'</b></div>';
+  if(lim>0.004)h+=aj?'<div><span>− Costo real de limpieza<small>Lo que gastas en limpiar ('+(limT()||"sin dato")+' por estadía), no lo que cobras</small></span><b class="neg">'+f2(lim)+'</b></div>'
+    :'<div><span>− Limpieza (neta de comisión)<small>No es ingreso por noche: se cobra aparte</small></span><b class="neg">'+f2(lim)+'</b></div>';
   if(a.ext>0.004)h+=row("+ Extensiones de estadía","Noches extra pagadas aparte",f2(a.ext));
-  h+='<div class="t"><span>= Mi ingreso</span><b>'+f2(a.nt)+'</b></div>';
+  h+='<div class="t"><span>= '+(aj?"Ingreso ajustado":"Mi ingreso")+'</span><b>'+f2(N)+'</b></div>';
   h+='<div><span>÷ Noches vendidas</span><b>'+a.v+'</b></div>';
-  h+='<div class="t k"><span>= ADR · tarifa por noche (neto)</span><b>'+f2(a.adr)+'</b></div>';
+  h+='<div class="t k"><span>= ADR · tarifa por noche ('+(aj?"ajustado":"neto")+')</span><b>'+f2(a.adr)+'</b></div>';
   $("brL").innerHTML=h;
   $("brN").textContent=(HASLP?(cob>0.004?"Los extras (Adicionales) y el cobro por cancelación no entran al ADR: se suman a Ingresos, no a la tarifa por noche.":"Los extras (Adicionales) no entran al ADR: se suman a Ingresos, no a la tarifa por noche."):"El maestro aún no trae la limpieza de todas las reservas: actualiza con Sincronizar para separarla.")+(CK.ok?"":" "+(window.CBK?CBK.sinDatos:"Sin datos de Cancelaciones."));
 }
 function tm0(){return null;}
+function adrF(){var lt=limT()||"el costo real";return {
+  aj:"ADR ajustado · (pago de la plataforma − "+lt+" de limpieza real) ÷ noches vendidas",
+  pl:"ADR PriceLabs · (ingreso bruto − limpieza) ÷ noches vendidas",
+  adna:"ADR AirDNA · (pago de Airbnb + extras del Centro de resoluciones) ÷ noches vendidas",
+  ab:"Airbnb · ingreso bruto con limpieza ÷ noches vendidas",
+  mi:"Neto sin limpieza · ingreso neto de hospedaje ÷ noches vendidas"};}
+function adrX(){return {
+  aj:"Neto de la comisión y de lo que gastas en limpiar. Lo que te sobra de la limpieza que te llega queda adentro: no se suma otra vez.",
+  pl:"Bruto: antes de la comisión de Airbnb u otra plataforma (OTA)"+(HASLP?", y sin la tarifa de limpieza.":", pero incluye la limpieza (el maestro aún no la trae)."),
+  adna:"Lo que Airbnb te paga (ya sin su comisión), con la limpieza incluida, más lo que cobra el Centro de resoluciones.",
+  ab:"Bruto con la limpieza incluida y sin la tarifa de servicio al huésped.",
+  mi:"Neto: se calcula sin la comisión de Airbnb ni de otras plataformas (OTA)"+(HASLP?" y sin la tarifa de limpieza.":", pero incluye la limpieza (el maestro aún no la trae).")};}
 function tres(){
-  var r=rango(),ms=months(r[0],r[1]),win=WIN[per]?winOf():null,B0=BASE,o={},ks=["mi","pl","adna"];
+  var r=rango(),ms=months(r[0],r[1]),win=WIN[per]?winOf():null,B0=BASE,o={},ks=["pl","adna","aj"];
   ks.forEach(function(k){BASE=k;o[k]=win?aggW(win.a,win.b):agg(ms);});BASE=B0;
-  var C={mi:"#0b7a55",pl:"#3b6df0",adna:"#8b4bd1"};
-  function row(k,l,cells){return '<tr><th scope="row" class="rh">'+GLO.inline(k,l)+'</th>'+cells+'</tr>';}
-  function td(b,v,sub){return '<td class="'+(BASE===b?'on':'')+'" style="--c:'+C[b]+'">'+nz(v)+(sub&&v!=null?'<small>'+sub+'</small>':'')+'</td>';}
-  function three(fn){return ks.map(function(b){return td(b,fn(o[b],b)[0],fn(o[b],b)[1]);}).join("");}
-  var m=o.mi,occ=m.occ==null?'Sin datos':pc(m.occ)+' · '+m.v+' de '+m.dp+' noches<small>igual en las tres</small>';
+  var C={pl:"#8fa4b1",adna:"#8fa4b1",aj:"#0b7a55"},lt=limT();
+  var H={pl:["ADR PriceLabs","Bruto<br>sin limpieza","(Bruto − limpieza) ÷ noches"],
+         adna:["ADR AirDNA","Pago de Airbnb<br>con limpieza","(Pago de Airbnb + extras del Centro de resoluciones) ÷ noches"],
+         aj:["ADR ajustado","Neto<br>todo descontado","(Pago de Airbnb − "+(lt||"costo real")+" de limpieza real) ÷ noches"]};
+  $("t3t").innerHTML='<tr class="gr"><th></th><th colspan="2" class="g1"><span class="lgl">Lo que mide cada plataforma</span><span class="lgs">Plataformas</span></th><th class="g2">Lo tuyo</th></tr><tr><th></th>'+ks.map(function(k){return '<th><div class="ch" style="--c:'+C[k]+'"><b>'+H[k][0]+'</b><small>'+H[k][1]+'</small><span class="fm">'+H[k][2]+'</span></div></th>';}).join("")+'</tr>';
+  function row(k,l,cells,cls){return '<tr'+(cls?' class="'+cls+'"':'')+'><th scope="row" class="rh">'+GLO.inline(k,l)+'</th>'+cells+'</tr>';}
+  function td(b,v,sub,sc){return '<td class="'+(BASE===b?'on':'')+'" style="--c:'+C[b]+'">'+nz(v)+(sub&&v!=null?'<small'+(sc?' class="'+sc+'"':'')+'>'+sub+'</small>':'')+'</td>';}
+  function three(fn){return ks.map(function(b){var z=fn(o[b],b);return td(b,z[0],z[1]);}).join("");}
+  var m=o.aj,occ=m.occ==null?'Sin datos':pc(m.occ)+' · '+m.v+' de '+m.dp+' noches<small>igual en las tres</small>';
   var h=row("ocupacion","Ocupación",'<td colspan="3" class="occ">'+occ+'</td>');
-  h+=row("adr","ADR",three(function(x){return [f2(x.adr)];}));
+  var ref=o.pl.adr;
+  h+=row("adr","ADR",ks.map(function(b){var v=o[b].adr,sub="",sc="";
+    if(b==="pl"){sub="Referencia";}
+    else if(v!=null&&ref!=null&&ref>0){var d=v-ref;
+      if(Math.abs(d)<.005){sub="Igual que PriceLabs";}
+      else{sub=(d>0?"▲ +":"▼ −")+"$"+num(Math.abs(d),2)+" ("+(d>0?"+":"−")+num(Math.abs(d/ref*100),1)+" %) vs PriceLabs";sc=d>0?"up":"dn";}}
+    return td(b,f2(v),sub,sc);}).join(""),"adr");
   h+=row("revpar","RevPAR",three(function(x){return [f2(x.rev)];}));
   h+=row("duracion","Duración de estadía",three(function(x){return [x.med==null?null:num(x.med,x.med%1?1:0)+(x.med===1?" noche":" noches"),"mediana"];}));
   h+=row("ventana","Ventana de reserva",three(function(x,b){return [x.leadSel==null?null:num(x.leadSel,0)+(Math.round(x.leadSel)===1?" día":" días"),b==="pl"?"mediana":"promedio"];}));
   h+=row("fechas","Reservas",three(function(x,b){return [String(x.rs),b==="pl"?"por reserva hecha":"por llegada"];}));
   $("t3b").innerHTML=h;
-  $("t3h").innerHTML=GLO.head("tres_miradas","Las tres miradas");
+  $("t3f").innerHTML=ks.map(function(k){return '<div><b>'+H[k][0]+':</b> '+H[k][2]+'</div>';}).join("");
+  $("t3h").innerHTML=GLO.head("tres_miradas","Las miradas");
   $("t3d").textContent=etqF().charAt(0).toUpperCase()+etqF().slice(1)+" · el mismo período calculado de tres formas.";
-  $("t3n").textContent="La columna de tu base activa va sombreada. PriceLabs y AirDNA son marcas de sus respectivos dueños; Cima Blanca no está afiliada a ellas y replica sus metodologías públicas solo para comparar.";
+  var nv=m.v,w=$("t3w");
+  if(nv>0&&nv<10){w.hidden=false;w.textContent="Solo "+nv+(nv===1?" noche vendida":" noches vendidas")+" · muestra pequeña";}else{w.hidden=true;w.textContent="";}
+  $("t3n").innerHTML=(lt?'Costo real de limpieza: <b>'+lt+' por estadía</b> (se cambia en Parámetros'+(limVar()?'; se usa el vigente en la fecha de check-in':'')+'). ':'<b>No pude leer el costo real de limpieza de Parámetros:</b> el ADR ajustado aparece «Sin datos». Abre Parámetros una vez con tu clave y vuelve. ')
+   +'<a href="#detH" id="t3l">Ver cómo se calcula</a><br>'
+   +'La columna de tu base activa va sombreada. '
+   +'PriceLabs y AirDNA son marcas de sus respectivos dueños; Cima Blanca no está afiliada a ellas y replica sus metodologías públicas solo para comparar.';
 }
+document.addEventListener("click",function(e){var l=e.target.closest&&e.target.closest("#t3l");if(!l)return;e.preventDefault();var d=$("detH");if(d){d.open=true;d.scrollIntoView({block:"start"});}});
 function rngTxt(r){
   if(WIN[per]){var w=winOf(),y1=w.a.slice(0,4),y2=w.b.slice(0,4);return fd(w.a)+(y1!==y2?" "+y1:"")+" al "+fd(w.b)+" "+y2+" · se compara con los "+w.n+" días anteriores"+(w.a<MINF?" · hay datos desde "+fd(MINF)+" "+MINF.slice(0,4):"");}
   if(per==="mes")return D[cur].parcial?"Mes en curso · hasta ayer, "+(+addD(HOY,-1).slice(8))+" de "+MN[+cur.slice(5)-1]:"Mes cerrado";
@@ -562,14 +637,18 @@ function rngTxt(r){
   var a1=s0.slice(0,4),a2=e0.slice(0,4);
   return fd(s0)+(a1!==a2?" "+a1:"")+" – "+fd(e0)+" "+a2;}
 function baseRules(){
-  if(BASE==="pl")return '<li><b>Base PriceLabs:</b> ADR y RevPAR brutos (antes de comisión) y sin limpieza. Ventana de reserva, duración de estadía y reservas: mediana de las reservas hechas en el período. Según la documentación pública de PriceLabs, consultada el 20 oct 2026; no está confirmado si incluye impuestos (es probable que no).</li><li>En las reservas directas la limpieza todavía no se descuenta del bruto. Un día de diferencia con PriceLabs se nota en 7 días y casi nada en 365. Los datos de mercado de PriceLabs son estimados.</li>';
-  if(BASE==="adna")return '<li><b>Base AirDNA:</b> ADR y RevPAR brutos, con la limpieza incluida y sin la tarifa de servicio al huésped. Según la ayuda pública de AirDNA, consultada el 20 oct 2026, que no aclara si el ingreso es antes o después de la comisión del anfitrión.</li>';
-  return "";}
-var BP="mi";
+  var lt=limT()||"el costo real";
+  if(BASE==="aj")return '<li><b>ADR ajustado:</b> al pago de la plataforma (ya sin su comisión) se le resta el costo real de limpieza de Parámetros ('+lt+' por estadía, el vigente en la fecha de check-in). Lo que te sobra de la limpieza que te llega queda adentro: no se suma otra vez. En las reservas directas también se resta ese costo.</li>';
+  if(BASE==="pl")return '<li><b>Base PriceLabs:</b> ADR y RevPAR brutos (antes de comisión) y sin limpieza. Ventana de reserva, duración de estadía y reservas: mediana de las reservas hechas en el período. Según la documentación pública de PriceLabs, consultada el 20 oct 2026; no está confirmado si incluye impuestos (es probable que no). En un reporte de reservas de PriceLabs, el «Precio promedio diario» coincide con este cálculo.</li><li>En las reservas directas la limpieza todavía no se descuenta del bruto. Un día de diferencia con PriceLabs se nota en 7 días y casi nada en 365. Los datos de mercado de PriceLabs son estimados.</li>';
+  if(BASE==="adna")return '<li><b>Base AirDNA:</b> lo que Airbnb te paga (ya sin su comisión), con la limpieza incluida, más lo que cobra el Centro de resoluciones. Es la cifra que muestra AirDNA como ingreso de la reserva.</li>';
+  if(BASE==="ab")return '<li><b>Base Airbnb:</b> ADR y RevPAR brutos, con la limpieza incluida y sin la tarifa de servicio al huésped. Es la fórmula que antes se llamaba «AirDNA».</li>';
+  return '<li><b>Neto sin limpieza:</b> lo que recibes después de la comisión y sin la limpieza que te llega. Es la fórmula que antes se llamaba «Mi ingreso».</li>';}
+var BP="aj";
 function bopts(){
-  var BO=[["mi","Mi ingreso real","Lo que de verdad recibes: después de la comisión de la plataforma y sin la limpieza.",[["Neto","n"],["Sin limpieza"]]],
-   ["pl","Estilo PriceLabs","Para compararte con el Market Dashboard: lo que paga el huésped por dormir, antes de comisión y sin limpieza. Ventana, duración y reservas, por fecha de reserva.",[["Bruto","n"],["Sin limpieza"]]],
-   ["adna","Estilo AirDNA","Para compararte con AirDNA: bruto, con la limpieza incluida y sin la tarifa de servicio al huésped.",[["Bruto","n"],["Con limpieza"]]]];
+  var lt=limT();
+  var BO=[["pl","ADR PriceLabs","Para compararte con el Market Dashboard: lo que paga el huésped por dormir, antes de comisión y sin limpieza. Ventana, duración y reservas, por fecha de reserva.",TGB.pl],
+   ["adna","ADR AirDNA","Para compararte con AirDNA: lo que Airbnb te paga, con la limpieza incluida, más los extras que cobra el Centro de resoluciones.",TGB.adna],
+   ["aj","ADR ajustado","Lo que de verdad te queda por noche: lo que te deposita la plataforma (ya sin su comisión) menos lo que gastas en limpiar"+(lt?" ("+lt+" por estadía).":"."),TGB.aj]];
   $("bOpts").innerHTML=BO.map(function(o){return '<button type="button" class="bopt" data-bo="'+o[0]+'" aria-pressed="'+(BP===o[0])+'"><span class="bt"><b>'+o[1]+'</b><i>'+(BP===o[0]?"✓":"")+'</i></span><span class="bd">'+o[2]+'</span><div class="tg">'+o[3].map(function(x){return '<span'+(x[1]?' class="'+x[1]+'"':'')+'>'+x[0]+'</span>';}).join("")+'</div></button>';}).join("");}
 function openBase(){BP=BASE;bopts();$("bg").classList.add("on");$("sb").classList.add("on");$("sb").setAttribute("aria-hidden","false");}
 function closeBase(){$("sb").classList.remove("on");$("sb").setAttribute("aria-hidden","true");if(!$("sh").classList.contains("on"))$("bg").classList.remove("on");}
@@ -617,7 +696,7 @@ function grafico(tm){
   var items=tm.map(function(m,i){var x=vals[i];return {k:m,ax:capM(m).slice(0,3),ax1:capM(m).charAt(0),yr:(span&&(m.slice(5)==="01"||i===0))?m.slice(0,4):null,val:x,nd:x==null,c:"var(--acento)",partial:D[m].parcial,txt:x==null?null:fmtM(x),txtS:x==null?null:(occ?fmtM(x):CBG.fk(x)),aria:capM(m)+" "+m.slice(0,4)+": "+(MET[mSel].label)+" "+fmtM(x,true)};});
   var av=CBG.avgAll(vals.filter(function(x,i){return !D[tm[i]].parcial;})),avOn=av!=null&&CBG.promOn();
   var svg=CBG.bars({items:items,W:z.W,H:z.H,wide:z.wide,sel:sk,lines:avOn?[{v:av}]:[],max:occ?100:null,min:0,ticks:occ?[0,25,50,75,100]:null,axf:occ?function(x){return Math.round(x)+"%";}:CBG.fk,label:MET[mSel].label+" por mes"});
-  var ix=tm.indexOf(sk),x=vals[ix],pm=sm(sk,-1),pa=D[pm]&&D[pm].disp>0?agg([pm])[mSel]:null,dd=D[sk],bw2=BASE==="mi"?"neto":"bruto";
+  var ix=tm.indexOf(sk),x=vals[ix],pm=sm(sk,-1),pa=D[pm]&&D[pm].disp>0?agg([pm])[mSel]:null,dd=D[sk],bw2=BW[BASE];
   var SEGL={occ:"Ocupación",adr:"ADR "+bw2,rev:"RevPAR "+bw2};
   var a0=agg([sk]);
   var hdr=CBG.hd({lbl:SEGL[mSel]+" · "+capM(sk)+" "+sk.slice(0,4)+(dd.parcial?" (en curso)":""),big:fmtM(x,true),chip:dd.parcial?null:chipH(x,pa,capM(pm).slice(0,3).toLowerCase()),sub:(a0.dp>0&&a0.v!=null)?a0.v+" de "+a0.dp+" noches vendidas"+(dd.parcial?" · solo noches transcurridas":""):""});
@@ -640,7 +719,7 @@ function lectura(tm){
   else if(dO<=-1&&dA>=1)t="En "+mo+" vendiste menos noches que en "+mp+" ("+num(dO,1)+" pts), pero cobraste más por noche (+"+num(dA,1)+"%): el RevPAR "+(dR>=0?"subió":"bajó")+" "+num(Math.abs(dR),1)+"%.";
   else t=(pre?pre+"de ":"De ")+rangoMes(mp,mo)+" la ocupación "+(dO>=0?"subió ":"bajó ")+num(Math.abs(dO),1)+" pts, el ADR "+(dA>=0?"subió ":"bajó ")+num(Math.abs(dA),1)+"% y el RevPAR "+(dR>=0?"subió ":"bajó ")+num(Math.abs(dR),1)+"%.";
   if(pre&&t.indexOf("Entre")!==0)t=pre+t.charAt(0).toLowerCase()+t.slice(1);
-  if(c[c.length-2]<"2026-04"&&c[c.length-1]>="2026-04")t+=" Ojo: la comisión de Airbnb fue 3% en reservas hechas hasta el 11 abr 2026 y 15,5% desde el 18 abr; baja el ADR neto de las estadías reservadas después.";
+  if(BASE!=="pl"&&BASE!=="ab"&&c[c.length-2]<"2026-04"&&c[c.length-1]>="2026-04")t+=" Ojo: la comisión de Airbnb fue 3% en reservas hechas hasta el 11 abr 2026 y 15,5% desde el 18 abr; baja el ADR "+BW[BASE]+" de las estadías reservadas después.";
   el.textContent=t;el.hidden=false;
 }
 function set(p){per=p;chips();render();}
@@ -690,7 +769,7 @@ function mostrar(fin){
 mostrar(false);
 if(!RES.length){$("vacio").hidden=false;$("diag").textContent="Cargando datos de Ingresos…";PIDS.forEach(function(i){$(i).style.display="none";});}
 function cancRef(){try{if(window.CBK)CBK.refrescar(function(ch){if(ch&&RES.length)mostrar(false);});}catch(e){}}
-function arrancar(){cancRef();var auto=false;try{if(INC&&!sessionStorage.getItem("cb_hot_fix")){sessionStorage.setItem("cb_hot_fix","1");auto=true;}}catch(e){}verificar(auto);}
+function arrancar(){cancRef();cargarLimp();var auto=false;try{if(INC&&!sessionStorage.getItem("cb_hot_fix")){sessionStorage.setItem("cb_hot_fix","1");auto=true;}}catch(e){}verificar(auto);}
 document.addEventListener("click",function(e){if(e.target.closest("#actB"))verificar(true);});
 if(window.CB&&CB.ready)CB.ready.then(function(p){if(p&&!CB.bloqueado)arrancar();else if(!p){CB.alEntrar=arrancar;}});else arrancar();
 window.addEventListener("online",function(){if(window.CB&&CB.perfil&&!CB.bloqueado)verificar(false);});
