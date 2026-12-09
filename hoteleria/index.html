@@ -14,6 +14,7 @@
 <script src="../tema_cb_v1_2026-10-15_2125.js"></script>
 <script src="../graficos_cb_v1.2_2026-11-26_1319.js"></script>
 <script src="../comparar_cb_v2.2_2026-11-25_1950.js"></script>
+<!-- v4.11 (9 dic 2026): solo nomenclatura. «Pago de Airbnb» / «pago de la plataforma» pasan a llamarse «Pago neto al anfitrión» (abreviado «Pago neto al Anf.» en las fórmulas; «Centro de resoluciones» se abrevia «Resoluciones» en las fórmulas). Los números no cambian. Usa glosario_cb_v1.12. Vuelta atrás: poner Hotelería v4.10 y glosario_cb_v1.11. -->
 <!-- v4.10 (8 dic 2026): «Las miradas» pasa de Mi ingreso / PriceLabs / AirDNA a ADR PriceLabs / ADR AirDNA / ADR ajustado. ADR PriceLabs = (bruto − limpieza) ÷ noches. ADR AirDNA = (pago de Airbnb + extras del Centro de resoluciones) ÷ noches. ADR ajustado = (pago de la plataforma − costo real de limpieza) ÷ noches; el costo real se lee de Parámetros (costo_limpieza, vigente en la fecha de check-in). Base por defecto: ADR ajustado. «Cambiar» ofrece solo ADR PriceLabs, ADR AirDNA y ADR ajustado (se retiran «Mi ingreso» y la fórmula anterior de AirDNA). Tarjeta «De tus Ingresos a la tarifa por noche» también para ADR ajustado. Aviso de muestra pequeña. Usa glosario_cb_v1.11. Vuelta atrás: poner v4.9i. -->
 <!-- v4.9i (8 dic 2026): usa glosario_cb_v1.10 (solo cambia el texto de ayuda del dinero: «Ingreso ganado» / «Ingreso por ganar»). Hotelería no cambia en nada más: Noches vendidas, Noches disponibles y Ocupación se llaman igual. Vuelta atrás: poner v4.9h y glosario_cb_v1.9. -->
 <!-- v4.9h (26 nov 2026): «Una sola historia del dinero» (Paquete B) · «Cobro por cancelación». Lee Cancelaciones (cancel_cb_v1): en las reservas canceladas con cobro por política (tipos 1 y 2) solo cuentan como noches vendidas las que el huésped durmió; lo que Airbnb pagó por las noches libres sale del ADR y de la ocupación y aparece en el puente como «− Cobro por cancelación» (igual que en Ingresos). Cambian noches vendidas, ocupación, ADR y RevPAR. Sin datos de Cancelaciones todo sigue como en v4.9g y la pantalla lo avisa. Vuelta atrás: poner v4.9g y quitar cancel_cb_v1. -->
@@ -23,7 +24,7 @@
 <!-- v4.9d (25 nov 2026 20:48): barra de período unificada con Ingresos, Gastos y Resultados (hoja compartida barra_cb_v1): encabezado «Panel de hotelería» con el mismo estado (Al día / Desactualizado / Sin verificar), filtros y mes en una sola barra, la franja «Base» debajo. Se quita el título grande. Solo estilo y orden: no cambia ninguna cuenta ni filtro. Vuelta atrás: poner v4.9c. -->
 <!-- v4.9c (25 nov 2026 19:50): «Comparación» usa comparar_cb_v2.2 con el diseño nuevo (valores nunca girados, mes elegido en el encabezado, tarjeta al pasar el cursor, línea de promedio). Los gráficos propios de esta pantalla no cambian en esta fase. Nada se elimina. -->
 <!-- v4.9b (25 nov 2026 18:45): usa comparar_cb_v2.1 (los estilos de «Comparación» se cargan siempre; en pantalla ancha el gráfico se dibuja a su ancho real y la tabla queda junto a «Lo que se ve»). Nada se elimina. -->
-<script src="../glosario_cb_v1_11_2026-12-08_1936.js"></script>
+<script src="../glosario_cb_v1_12_2026-12-09_0654.js"></script>
 <script src="../cancel_cb_v1_2026-11-26_1600.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -387,7 +388,7 @@ var BASE=(function(){try{var b=localStorage.getItem("cb_base_hot");return b==="p
 /* v4.10 · tres bases: aj = ADR ajustado (la de Gustavo, por defecto), pl = ADR PriceLabs, adna = ADR AirDNA. «ab» (Airbnb) y «mi» (Neto sin limpieza) se retiraron del selector: el motor aún las calcula pero ya no se pueden elegir; una elección vieja guardada vuelve a «aj». */
 var BW={aj:"ajustado",pl:"PriceLabs",adna:"AirDNA",ab:"Airbnb",mi:"neto"};
 var NMB={aj:"ADR ajustado",pl:"ADR PriceLabs",adna:"ADR AirDNA",ab:"Airbnb",mi:"Neto sin limpieza"};
-var TGB={aj:[["Neto","n"],["Todo descontado"]],pl:[["Bruto","n"],["Sin limpieza"]],adna:[["Pago de Airbnb","n"],["Con limpieza"]],ab:[["Bruto","n"],["Con limpieza"]],mi:[["Neto","n"],["Sin limpieza"]]};
+var TGB={aj:[["Neto","n"],["Todo descontado"]],pl:[["Bruto","n"],["Sin limpieza"]],adna:[["Pago neto al anfitrión","n"],["Con limpieza"]],ab:[["Bruto","n"],["Con limpieza"]],mi:[["Neto","n"],["Sin limpieza"]]};
 /* costo real de limpieza: se lee de Parámetros (costo_limpieza, con su historial y excepciones) y se guarda en este aparato */
 var PARAM_URL="https://script.google.com/macros/s/AKfycbxJX9a0T36KJWdDB4sGZ0FAGufRCTRwQgxmUwGQqZAlXu5754Jh2ghxv6nU8wkMmqV8xw/exec";
 var LIMP=ld("cb_hot_limp_v1"),AJOK=false;
@@ -510,7 +511,7 @@ function render(){
   var r=rango(),ms=months(r[0],r[1]);
   document.body.setAttribute("data-base",BASE);var tc=document.querySelector("meta[name=theme-color]");if(tc)tc.content=BASE==="pl"?"#1e3a8a":(BASE==="adna"||BASE==="ab")?"#4c1d95":"#0a2233";
   MET.adr.label="ADR "+BW[BASE];MET.rev.label="RevPAR "+BW[BASE];
-  var BSTR={aj:"<b>Base: ADR ajustado</b> · neto de comisión y de lo que gastas en limpiar"+(limT()?" ("+limT()+" por estadía).":". Falta leer el costo real de Parámetros.")+"",pl:"<b>Calculado como PriceLabs:</b> bruto (antes de comisión) y sin limpieza.",adna:"<b>Calculado como AirDNA:</b> lo que Airbnb te paga, con limpieza, más los extras del Centro de resoluciones.",ab:"<b>Base: Airbnb</b> · bruto con limpieza y sin tarifa de servicio al huésped.",mi:"<b>Base: Neto sin limpieza</b> · después de la comisión y sin la limpieza que te llega."};
+  var BSTR={aj:"<b>Base: ADR ajustado</b> · neto de comisión y de lo que gastas en limpiar"+(limT()?" ("+limT()+" por estadía).":". Falta leer el costo real de Parámetros.")+"",pl:"<b>Calculado como PriceLabs:</b> bruto (antes de comisión) y sin limpieza.",adna:"<b>Calculado como AirDNA:</b> pago neto al anfitrión, con limpieza, más los extras del Centro de resoluciones.",ab:"<b>Base: Airbnb</b> · bruto con limpieza y sin tarifa de servicio al huésped.",mi:"<b>Base: Neto sin limpieza</b> · después de la comisión y sin la limpieza que te llega."};
   $("bstrip").className="bstrip"+(BASE==="aj"||BASE==="mi"?" ne":"");$("bstripT").innerHTML=BSTR[BASE];
   avisoR();
   $("mnav").style.display=per==="mes"?"flex":"none";
@@ -527,7 +528,7 @@ function render(){
   var pa=null;if(win){var pw=prevWinOf();if(pw.a>=MINF)pa=aggW(pw.a,pw.b);}else{var pm=prevMs();pa=pm?agg(pm):null;}
   var TG=(BASE==="mi"||BASE==="pl")?[[BASE==="mi"?"Neto":"Bruto","n"],[HASLP?"Sin limpieza":"Incluye limpieza"]]:TGB[BASE];
   $("hD").innerHTML=pa?dlt(a.occ,pa.occ,"pts").replace("class=\"dl up\"","class=\"dl\"").replace("class=\"dl dn\"","class=\"dl\""):"";
-  var AN={aj:"Lo que te depositan menos lo que gastas en limpiar, por noche vendida · PriceLabs "+nz(f2(a.adrb)),pl:"Lo que paga el huésped por dormir, antes de comisión · tu ajustado "+nz(f2(a.adra)),adna:"Lo que Airbnb te paga, con limpieza · tu ajustado "+nz(f2(a.adra)),ab:"Lo que paga el huésped, con limpieza · tu ajustado "+nz(f2(a.adra)),mi:"Lo que recibes por noche vendida, sin comisión ni limpieza · tu ajustado "+nz(f2(a.adra))};
+  var AN={aj:"Pago neto al anfitrión menos lo que gastas en limpiar, por noche vendida · PriceLabs "+nz(f2(a.adrb)),pl:"Lo que paga el huésped por dormir, antes de comisión · tu ajustado "+nz(f2(a.adra)),adna:"Pago neto al anfitrión, con limpieza · tu ajustado "+nz(f2(a.adra)),ab:"Lo que paga el huésped, con limpieza · tu ajustado "+nz(f2(a.adra)),mi:"Lo que recibes por noche vendida, sin comisión ni limpieza · tu ajustado "+nz(f2(a.adra))};
   var adrNote=AN[BASE];
   var revNote=BASE==="aj"?"Lo que rinde cada noche disponible, se venda o no":"ADR × ocupación · tu ajustado "+nz(f2(a.reva));
   var pl=BASE==="pl";
@@ -570,7 +571,7 @@ function puente(a){
   var cob=a.cob||0,c2=function(x){return (x<0?-1:1)*Number(Math.abs(x).toFixed(2));},lim=c2(c2(a.hosp)-c2(cob)-(c2(N)-c2(a.ext))),h="";   /* la limpieza sale de las cifras ya redondeadas: lo que ves siempre suma */
   $("brD").textContent=etqF().charAt(0).toUpperCase()+etqF().slice(1)+" · cómo sale tu ADR "+(aj?"ajustado":"neto")+" desde lo que ves en Ingresos.";
   function row(t,s,v,cls){return '<div'+(cls?' class="'+cls+'"':'')+'><span>'+t+(s?'<small>'+s+'</small>':'')+'</span><b'+(cls&&cls.indexOf("n")>=0?' class="neg"':'')+'>'+v+'</b></div>';}
-  h+=row("Hospedaje neto",cob>0.004?"Airbnb neto + Directas, como en Ingresos: noches dormidas + cobro por cancelación":"Airbnb neto + Directas de las noches vendidas, como en Ingresos",f2(a.hosp));
+  h+=row("Hospedaje neto",cob>0.004?"Pago neto al anfitrión (Airbnb neto + Directas), como en Ingresos: noches dormidas + cobro por cancelación":"Pago neto al anfitrión (Airbnb neto + Directas) de las noches vendidas, como en Ingresos",f2(a.hosp));
   if(cob>0.004)h+='<div><span>− Cobro por cancelación<small>'+(a.cobr||0)+((a.cobr||0)===1?' reserva cancelada':' reservas canceladas')+' · no es noche vendida</small></span><b class="neg">'+f2(cob)+'</b></div>';
   if(lim>0.004)h+=aj?'<div><span>− Costo real de limpieza<small>Lo que gastas en limpiar ('+(limT()||"sin dato")+' por estadía), no lo que cobras</small></span><b class="neg">'+f2(lim)+'</b></div>'
     :'<div><span>− Limpieza (neta de comisión)<small>No es ingreso por noche: se cobra aparte</small></span><b class="neg">'+f2(lim)+'</b></div>';
@@ -583,15 +584,15 @@ function puente(a){
 }
 function tm0(){return null;}
 function adrF(){var lt=limT()||"el costo real";return {
-  aj:"ADR ajustado · (pago de la plataforma − "+lt+" de limpieza real) ÷ noches vendidas",
+  aj:"ADR ajustado · (pago neto al Anf. − "+lt+" de limpieza real) ÷ noches vendidas",
   pl:"ADR PriceLabs · (ingreso bruto − limpieza) ÷ noches vendidas",
-  adna:"ADR AirDNA · (pago de Airbnb + extras del Centro de resoluciones) ÷ noches vendidas",
+  adna:"ADR AirDNA · (pago neto al Anf. + extras de Resoluciones) ÷ noches vendidas",
   ab:"Airbnb · ingreso bruto con limpieza ÷ noches vendidas",
   mi:"Neto sin limpieza · ingreso neto de hospedaje ÷ noches vendidas"};}
 function adrX(){return {
-  aj:"Neto de la comisión y de lo que gastas en limpiar. Lo que te sobra de la limpieza que te llega queda adentro: no se suma otra vez.",
+  aj:"Pago neto al anfitrión (Anf., ya sin la comisión) menos lo que gastas en limpiar. Lo que te sobra de la limpieza que te llega queda adentro: no se suma otra vez.",
   pl:"Bruto: antes de la comisión de Airbnb u otra plataforma (OTA)"+(HASLP?", y sin la tarifa de limpieza.":", pero incluye la limpieza (el maestro aún no la trae)."),
-  adna:"Lo que Airbnb te paga (ya sin su comisión), con la limpieza incluida, más lo que cobra el Centro de resoluciones.",
+  adna:"Pago neto al anfitrión (Anf.): lo que recibes, ya sin la comisión de la plataforma, con la limpieza incluida, más lo que cobra el Centro de resoluciones.",
   ab:"Bruto con la limpieza incluida y sin la tarifa de servicio al huésped.",
   mi:"Neto: se calcula sin la comisión de Airbnb ni de otras plataformas (OTA)"+(HASLP?" y sin la tarifa de limpieza.":", pero incluye la limpieza (el maestro aún no la trae).")};}
 function tres(){
@@ -599,8 +600,8 @@ function tres(){
   ks.forEach(function(k){BASE=k;o[k]=win?aggW(win.a,win.b):agg(ms);});BASE=B0;
   var C={pl:"#8fa4b1",adna:"#8fa4b1",aj:"#0b7a55"},lt=limT();
   var H={pl:["ADR PriceLabs","Bruto<br>sin limpieza","(Bruto − limpieza) ÷ noches"],
-         adna:["ADR AirDNA","Pago de Airbnb<br>con limpieza","(Pago de Airbnb + extras del Centro de resoluciones) ÷ noches"],
-         aj:["ADR ajustado","Neto<br>todo descontado","(Pago de Airbnb − "+(lt||"costo real")+" de limpieza real) ÷ noches"]};
+         adna:["ADR AirDNA","Pago neto al anfitrión<br>con limpieza","(Pago neto al Anf. + extras de Resoluciones) ÷ noches"],
+         aj:["ADR ajustado","Neto<br>todo descontado","(Pago neto al Anf. − "+(lt||"costo real")+" de limpieza real) ÷ noches"]};
   $("t3t").innerHTML='<tr class="gr"><th></th><th colspan="2" class="g1"><span class="lgl">Lo que mide cada plataforma</span><span class="lgs">Plataformas</span></th><th class="g2">Lo tuyo</th></tr><tr><th></th>'+ks.map(function(k){return '<th><div class="ch" style="--c:'+C[k]+'"><b>'+H[k][0]+'</b><small>'+H[k][1]+'</small><span class="fm">'+H[k][2]+'</span></div></th>';}).join("")+'</tr>';
   function row(k,l,cells,cls){return '<tr'+(cls?' class="'+cls+'"':'')+'><th scope="row" class="rh">'+GLO.inline(k,l)+'</th>'+cells+'</tr>';}
   function td(b,v,sub,sc){return '<td class="'+(BASE===b?'on':'')+'" style="--c:'+C[b]+'">'+nz(v)+(sub&&v!=null?'<small'+(sc?' class="'+sc+'"':'')+'>'+sub+'</small>':'')+'</td>';}
@@ -638,17 +639,17 @@ function rngTxt(r){
   return fd(s0)+(a1!==a2?" "+a1:"")+" – "+fd(e0)+" "+a2;}
 function baseRules(){
   var lt=limT()||"el costo real";
-  if(BASE==="aj")return '<li><b>ADR ajustado:</b> al pago de la plataforma (ya sin su comisión) se le resta el costo real de limpieza de Parámetros ('+lt+' por estadía, el vigente en la fecha de check-in). Lo que te sobra de la limpieza que te llega queda adentro: no se suma otra vez. En las reservas directas también se resta ese costo.</li>';
+  if(BASE==="aj")return '<li><b>ADR ajustado:</b> al pago neto al anfitrión (lo que recibes, ya sin la comisión de la plataforma) se le resta el costo real de limpieza de Parámetros ('+lt+' por estadía, el vigente en la fecha de check-in). Lo que te sobra de la limpieza que te llega queda adentro: no se suma otra vez. En las reservas directas también se resta ese costo.</li>';
   if(BASE==="pl")return '<li><b>Base PriceLabs:</b> ADR y RevPAR brutos (antes de comisión) y sin limpieza. Ventana de reserva, duración de estadía y reservas: mediana de las reservas hechas en el período. Según la documentación pública de PriceLabs, consultada el 20 oct 2026; no está confirmado si incluye impuestos (es probable que no). En un reporte de reservas de PriceLabs, el «Precio promedio diario» coincide con este cálculo.</li><li>En las reservas directas la limpieza todavía no se descuenta del bruto. Un día de diferencia con PriceLabs se nota en 7 días y casi nada en 365. Los datos de mercado de PriceLabs son estimados.</li>';
-  if(BASE==="adna")return '<li><b>Base AirDNA:</b> lo que Airbnb te paga (ya sin su comisión), con la limpieza incluida, más lo que cobra el Centro de resoluciones. Es la cifra que muestra AirDNA como ingreso de la reserva.</li>';
+  if(BASE==="adna")return '<li><b>Base AirDNA:</b> pago neto al anfitrión (lo que recibes, ya sin la comisión de la plataforma), con la limpieza incluida, más lo que cobra el Centro de resoluciones. Es la cifra que muestra AirDNA como ingreso de la reserva.</li>';
   if(BASE==="ab")return '<li><b>Base Airbnb:</b> ADR y RevPAR brutos, con la limpieza incluida y sin la tarifa de servicio al huésped. Es la fórmula que antes se llamaba «AirDNA».</li>';
   return '<li><b>Neto sin limpieza:</b> lo que recibes después de la comisión y sin la limpieza que te llega. Es la fórmula que antes se llamaba «Mi ingreso».</li>';}
 var BP="aj";
 function bopts(){
   var lt=limT();
   var BO=[["pl","ADR PriceLabs","Para compararte con el Market Dashboard: lo que paga el huésped por dormir, antes de comisión y sin limpieza. Ventana, duración y reservas, por fecha de reserva.",TGB.pl],
-   ["adna","ADR AirDNA","Para compararte con AirDNA: lo que Airbnb te paga, con la limpieza incluida, más los extras que cobra el Centro de resoluciones.",TGB.adna],
-   ["aj","ADR ajustado","Lo que de verdad te queda por noche: lo que te deposita la plataforma (ya sin su comisión) menos lo que gastas en limpiar"+(lt?" ("+lt+" por estadía).":"."),TGB.aj]];
+   ["adna","ADR AirDNA","Para compararte con AirDNA: pago neto al anfitrión, con la limpieza incluida, más los extras que cobra el Centro de resoluciones.",TGB.adna],
+   ["aj","ADR ajustado","Lo que de verdad te queda por noche: pago neto al anfitrión (ya sin la comisión) menos lo que gastas en limpiar"+(lt?" ("+lt+" por estadía).":"."),TGB.aj]];
   $("bOpts").innerHTML=BO.map(function(o){return '<button type="button" class="bopt" data-bo="'+o[0]+'" aria-pressed="'+(BP===o[0])+'"><span class="bt"><b>'+o[1]+'</b><i>'+(BP===o[0]?"✓":"")+'</i></span><span class="bd">'+o[2]+'</span><div class="tg">'+o[3].map(function(x){return '<span'+(x[1]?' class="'+x[1]+'"':'')+'>'+x[0]+'</span>';}).join("")+'</div></button>';}).join("");}
 function openBase(){BP=BASE;bopts();$("bg").classList.add("on");$("sb").classList.add("on");$("sb").setAttribute("aria-hidden","false");}
 function closeBase(){$("sb").classList.remove("on");$("sb").setAttribute("aria-hidden","true");if(!$("sh").classList.contains("on"))$("bg").classList.remove("on");}
