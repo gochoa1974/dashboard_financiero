@@ -14,6 +14,7 @@
 <script src="../tema_cb_v1_2026-10-15_2125.js"></script>
 <script src="../graficos_cb_v1.2_2026-11-26_1319.js"></script>
 <script src="../comparar_cb_v2.2_2026-11-25_1950.js"></script>
+<!-- v4.12.1 (9 dic 2026): arreglo del gráfico «Mes a mes». (1) La raya del mismo período ya no cruza el número de la barra: si coinciden, el número se sube justo arriba de la raya. (2) La marca de «mes elegido» bajo el nombre del mes pasa de negro a azul, para que no se confunda con una raya de dato. Los números no cambian. Vuelta atrás: Hotelería v4.12. -->
 <!-- v4.12 (9 dic 2026): comparativo con el informe de PriceLabs, Fases 0 y 1. Tarjetas nuevas «Ingresos», «Reservas» y «Noches bloqueadas»; cada tarjeta muestra la variación contra el mismo período del año pasado; «Mes a mes» pasa a 12 meses, con pestaña «Ingresos» y una raya que marca el mismo período del año anterior; «Detalle mensual» suma Ingresos y Reservas; selector «Departamento | Por anuncio» (por anuncio llega con la homologación); nota «por qué no coincide con PriceLabs». Usa glosario_cb_v1.13. Los números existentes no cambian. Vuelta atrás: Hotelería v4.11 y glosario_cb_v1.12. -->
 <!-- v4.11 (9 dic 2026): solo nomenclatura. «Pago de Airbnb» / «pago de la plataforma» pasan a llamarse «Pago neto al anfitrión» (abreviado «Pago neto al Anf.» en las fórmulas; «Centro de resoluciones» se abrevia «Resoluciones» en las fórmulas). Los números no cambian. Usa glosario_cb_v1.12. Vuelta atrás: poner Hotelería v4.10 y glosario_cb_v1.11. -->
 <!-- v4.10 (8 dic 2026): «Las miradas» pasa de Mi ingreso / PriceLabs / AirDNA a ADR PriceLabs / ADR AirDNA / ADR ajustado. ADR PriceLabs = (bruto − limpieza) ÷ noches. ADR AirDNA = (pago de Airbnb + extras del Centro de resoluciones) ÷ noches. ADR ajustado = (pago de la plataforma − costo real de limpieza) ÷ noches; el costo real se lee de Parámetros (costo_limpieza, vigente en la fecha de check-in). Base por defecto: ADR ajustado. «Cambiar» ofrece solo ADR PriceLabs, ADR AirDNA y ADR ajustado (se retiran «Mi ingreso» y la fórmula anterior de AirDNA). Tarjeta «De tus Ingresos a la tarifa por noche» también para ADR ajustado. Aviso de muestra pequeña. Usa glosario_cb_v1.11. Vuelta atrás: poner v4.9i. -->
@@ -148,6 +149,7 @@ body.cmpOn .hero,body.cmpOn .grid,body.cmpOn .mnav,body.cmpOn .rng{display:none!
 .sg{display:grid;gap:10px;grid-template-columns:1fr 1fr;margin-top:12px}
 @media(min-width:760px){.sg{grid-template-columns:repeat(3,1fr)}}
 .dl.y{font-size:12px;font-weight:700;margin-top:3px}
+#chart .cbg-svg .ul{fill:var(--acento)}
 .vw{display:inline-flex;gap:3px;margin-top:12px;padding:3px;border-radius:99px;background:color-mix(in srgb,var(--texto) 8%,transparent)}
 .vw button{min-height:44px;border:0;border-radius:99px;background:transparent;color:var(--texto);font:700 13px var(--fuente);padding:0 16px;cursor:pointer;white-space:nowrap}
 .vw button[aria-pressed=true]{background:var(--texto);color:var(--fondo)}
@@ -738,6 +740,10 @@ function grafico(tm){
   if(anyY){var Wd=Math.max(280,Math.round(z.W)),PL0=z.wide?46:36,PT0=22,PB0=24+(items.some(function(q){return q.yr;})?12:0),ah0=z.H-PT0-PB0,bw0=(Wd-PL0-4)/n,g0=Math.min(bw0*.72,z.wide?44:26),mk="";
     yv.forEach(function(q,i){if(q==null)return;var cx=PL0+bw0*(i+.5),yy0=PT0+ah0*(TOP-Math.min(q,TOP))/TOP,x1=(cx-g0/2-2).toFixed(1),x2=(cx+g0/2+2).toFixed(1),yy1=yy0.toFixed(1);
       mk+='<g class="yk"><title>'+capM(tm[i]).slice(0,3)+" "+(+tm[i].slice(0,4)-1)+": "+fmtM(q,true)+'</title><line x1="'+x1+'" x2="'+x2+'" y1="'+yy1+'" y2="'+yy1+'" stroke="var(--texto)" stroke-width="2.4" stroke-linecap="round"/></g>';});
+    /* v4.12.1: si el número de la barra cae encima de una raya del año anterior (la suya o la de una barra vecina), se sube justo arriba de la raya (igual que con la línea de promedio) */
+    svg=svg.replace(/<text class="vl" x="([\d.]+)" y="([\d.]+)" style="font-size:([\d.]+)px">([^<]*)<\/text>/g,function(m0,lx,ly,lf,tx){var fz=+lf,hw=tx.length*fz*0.62/2+1,ty=+ly,mv=0;
+      for(var it=0;it<4;it++){var hit=null;yv.forEach(function(q,j){if(q==null)return;var cj=PL0+bw0*(j+.5);if(+lx+hw<cj-g0/2-2||+lx-hw>cj+g0/2+2)return;var my=PT0+ah0*(TOP-Math.min(q,TOP))/TOP;if(ty-fz*0.85<my+3&&ty+3>my-3&&(hit==null||my<hit))hit=my;});if(hit==null)break;ty=Math.max(fz,hit-5);mv=1;}
+      return mv?'<text class="vl" x="'+lx+'" y="'+ty.toFixed(1)+'" style="font-size:'+lf+'px">'+tx+'</text>':m0;});
     svg=svg.replace(/<\/svg>\s*$/,mk+"</svg>");}
   var ix=tm.indexOf(sk),x=vals[ix],pm=sm(sk,-1),pa=D[pm]&&D[pm].disp>0?agg([pm])[mSel]:null,dd=D[sk],bw2=BW[BASE];
   var SEGL={occ:"Ocupación",adr:"ADR "+bw2,rev:"RevPAR "+bw2,ing:"Ingresos"},yr0=yMes(sk),ytx=(yr0&&yr0[mSel]!=null&&x!=null)?" · mismo período de "+(+sk.slice(0,4)-1)+": "+fmtM(yr0[mSel],true)+ypc(mSel,x,yr0[mSel]):"";
