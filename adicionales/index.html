@@ -8,7 +8,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <meta name="robots" content="noindex, nofollow">
 <title>Ingresos adicionales · Cima Blanca</title>
-<meta name="app-version" content="adicionales v33 · Resoluciones del CSV: cada resolución de Airbnb (CLA-…) cuenta una sola vez (la más reciente); la alerta avisa también cuando lo registrado supera al CSV («Registrado de más») y deja en «Pendiente de CSV», sin alarma, las estadías posteriores al último CSV; comparación en centavos · v32 · «Una sola historia del dinero»: la ficha «Total» pasa a llamarse «Extras» (misma cifra) · v31 · Evolución del cobro con el componente común de gráficos (CBG v1.2) · v26 · botón No-show también en la reserva elegida (sirve para reservas anteriores al 1 oct) · v25 · el Simulador usa las mismas reservas que las fichas y deja fijo el no-show · v24 · la línea No-show trae «Reabrir reserva» en vez de lápiz y papelera · v23 · fichas: Reservas, Con servicios adicionales, Total, Promedio por reserva · v22 · No-show automático con Deshacer y candado · v21 · botón No-show igual en todas las pantallas · v20: ámbar con glow suave · v19 · cada servicio pide su propia forma de pago (no se hereda) · v18: forma de pago obligatoria · v17: cierre de estadías, Noches en vez de Desde/Hasta, lista compacta, estado en el desplegable, Resolución sin detalle">
+<meta name="app-version" content="adicionales v34 · Aviso al guardar un cobro que parece repetido (mismo servicio y valor en la reserva, líneas iguales en el formulario, o más de lo que dice el CSV de Airbnb): se confirma con un toque, no bloquea · v33 · Resoluciones del CSV: cada resolución de Airbnb (CLA-…) cuenta una sola vez (la más reciente); la alerta avisa también cuando lo registrado supera al CSV («Registrado de más») y deja en «Pendiente de CSV», sin alarma, las estadías posteriores al último CSV; comparación en centavos · v32 · «Una sola historia del dinero»: la ficha «Total» pasa a llamarse «Extras» (misma cifra) · v31 · Evolución del cobro con el componente común de gráficos (CBG v1.2) · v26 · botón No-show también en la reserva elegida (sirve para reservas anteriores al 1 oct) · v25 · el Simulador usa las mismas reservas que las fichas y deja fijo el no-show · v24 · la línea No-show trae «Reabrir reserva» en vez de lápiz y papelera · v23 · fichas: Reservas, Con servicios adicionales, Total, Promedio por reserva · v22 · No-show automático con Deshacer y candado · v21 · botón No-show igual en todas las pantallas · v20: ámbar con glow suave · v19 · cada servicio pide su propia forma de pago (no se hereda) · v18: forma de pago obligatoria · v17: cierre de estadías, Noches en vez de Desde/Hasta, lista compacta, estado en el desplegable, Resolución sin detalle">
 <link rel="icon" type="image/png" href="../Cima-Blanca-logo.png">
 <link rel="apple-touch-icon" href="../Cima-Blanca-logo.png">
 <meta name="theme-color" content="#0a2233">
@@ -357,6 +357,11 @@ details.cat-i.off{opacity:.65}
 .alerta.resol ul{list-style:none;margin:10px 0 0;padding:0}
 .alerta.resol.bad{border-left-color:var(--bad);background:var(--bad-bg)}
 .alerta.resol.bad b{color:var(--bad)}
+.alerta.dup{margin:12px 0 0}
+.alerta.dup ul{font-size:13px;line-height:1.5}
+.alerta.dup li{margin-bottom:6px}
+.dup-b{display:flex;gap:10px;margin-top:12px}
+.dup-b .btn{flex:1;min-height:48px}
 .rl-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
 .rl-row:first-child{border-top:none}
 .rl-t b{display:block;font-size:14px;overflow-wrap:anywhere}
@@ -772,6 +777,11 @@ details.cat-i,.sim-i{border:1.5px solid var(--line)}
           <h3 id="lnTitle">Servicios cobrados</h3>
           <p class="hint" id="lnHint">Agrega todos los servicios de esta reserva y guarda una sola vez. El precio sale del catálogo.</p>
           <div id="lineas"></div>
+        </div>
+        <div class="alerta dup" id="dupAviso" role="alert" hidden>
+          <b id="dupT">Revisa antes de guardar</b>
+          <ul id="dupL"></ul>
+          <div class="dup-b"><button type="button" class="btn btn-ghost" id="dupNo">Revisar</button><button type="button" class="btn btn-acc" id="dupSi">Guardar igual</button></div>
         </div>
         <div class="sticky">
           <div class="msg" id="msg" role="status"></div>
@@ -1982,12 +1992,33 @@ function validarForm(subset) {
   }
   return '';
 }
-$('guardar').onclick = async () => {
+/* v34 · aviso al guardar (capa 2) */
+function avisosAlGuardar() {
+  const nuevas = LN.map(L => { const it = catItem(L.itemId); return (!it || esDesc(it)) ? null : { item: it.item, monto: montoDe(L), medio: L.medio }; }).filter(Boolean);
+  const quitar = LN.map(L => L.id).filter(Boolean); if (editId && quitar.indexOf(editId) < 0) quitar.push(editId);
+  return avisosCobro(RES, nuevas, quitar, !!editId);
+}
+function ocultarAviso() { const b = $('dupAviso'); if (b) b.hidden = true; }
+function mostrarAviso(av, firma) {
+  $('dupT').textContent = av.length === 1 ? 'Revisa este cobro antes de guardar' : 'Revisa estos ' + av.length + ' puntos antes de guardar';
+  $('dupL').innerHTML = av.map(a => '<li>' + esc(a.t) + '</li>').join('');
+  $('dupSi').dataset.firma = firma; msg('');
+  const b = $('dupAviso'); b.hidden = false;
+  try { b.scrollIntoView({ behavior: 'smooth', block: 'center' }); $('dupNo').focus({ preventScroll: true }); } catch (x) {}
+}
+$('dupNo').onclick = () => { ocultarAviso(); try { $('lineas').scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (x) {} };
+$('dupSi').onclick = () => guardarForm($('dupSi').dataset.firma || '');
+['input', 'change', 'click'].forEach(ev => $('lineas').addEventListener(ev, ocultarAviso));   // si algo cambia, el aviso queda viejo: se vuelve a calcular al guardar
+$('guardar').onclick = () => guardarForm('');
+async function guardarForm(firmaOk) {
   if (guardando) return;
   if (LN.some(L => L.itemId)) LN = LN.filter(L => L.itemId);
   const err = validarForm(); if (err) { msg(err, 'err'); renderLineas(); abrirConError(); if (/forma de pago/i.test(err)) { const f0 = LN.filter(L => !L.medio)[0]; const sg0 = f0 && $('sg' + f0.k); if (sg0) { sg0.classList.add('bad'); sg0.scrollIntoView({ block: 'center', behavior: 'smooth' }); } } return; }
   const chq = LN.map(L => { const it = catItem(L.itemId); return it && it.cobro === 'noche' ? choqueDe(L) : null; }).filter(Boolean);
-  if (chq.length && !confirm('Estas noches chocan con ' + chq[0].etq + ' (' + fechaCorta(chq[0].ini) + ' → ' + fechaCorta(chq[0].fin) + '). ¿Guardar igual?')) return;
+  if (!firmaOk && chq.length && !confirm('Estas noches chocan con ' + chq[0].etq + ' (' + fechaCorta(chq[0].ini) + ' → ' + fechaCorta(chq[0].fin) + '). ¿Guardar igual?')) return;
+  const av = avisosAlGuardar(), firma = av.map(a => a.k).join('~');
+  if (av.length && firma !== firmaOk) { mostrarAviso(av, firma); return; }
+  ocultarAviso();
   guardando = true; $('guardar').disabled = true; msg('Guardando...');
   const payload = {
     accion: 'guardarLineas', cierre: cierreEnvio(),
@@ -2007,7 +2038,7 @@ $('guardar').onclick = async () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   } catch (e) { msg(String(e.message || e), 'err'); }
   guardando = false; $('guardar').disabled = false;
-};
+}
 let ULT = null;
 function resumenDet(L, it) {
   const d = []; if (!it) return '';
@@ -2030,7 +2061,7 @@ function okUndo(t, sub, cod, antes) {
 }
 function abrirConError() { /* si la validación falló en una línea cerrada, la reabre */ }
 function resetForm() {
-  $('okBox').hidden = true; editId = null; RES = null; LN = []; CIERRE_PEND = null;
+  ocultarAviso(); $('okBox').hidden = true; editId = null; RES = null; LN = []; CIERRE_PEND = null;
   $('resSel').hidden = true; $('lineasWrap').hidden = true; $('resBuscaWrap').hidden = false; $('rManual').hidden = true;
   $('resTitle').textContent = '¿A qué reserva se cobró?';
   renderLineas();
@@ -2463,7 +2494,10 @@ function resolUnicas() {
   });
   return Object.keys(m).map(k => m[k]).concat(sin);
 }
-function resolCuadre() {
+// op (v34, opcional): { quitar: [ids de cobros que se van a reemplazar], extra: [cobros nuevos {codigo, huesped, anuncio, checkin, checkout, monto}] }
+// Sirve para preguntar «¿cómo quedaría el cuadre si guardo esto?» sin tocar los datos.
+function resolCuadre(op) {
+  op = op || {}; const quitar = op.quitar || [], extra = op.extra || [];
   if (!Array.isArray(RESOL)) return null;
   const out = []; out.ult = '';
   if (!RESOL.length) return out;   // sin líneas de resolución no hay hasta dónde llega el CSV: no se emite veredicto
@@ -2474,9 +2508,13 @@ function resolCuadre() {
   });
   const rg = {};
   (DATA.lineas || []).forEach(l => {
-    if (l.medio !== 'CENTRO DE RESOLUCIONES') return;
+    if (l.medio !== 'CENTRO DE RESOLUCIONES' || quitar.indexOf(l.id) >= 0) return;
     const x = rg[l.codigo] = rg[l.codigo] || { codigo: l.codigo, huesped: l.huesped, anuncio: l.anuncio, ini: l.checkin, fin: l.checkout, regC: 0, ids: [] };
     x.regC += ctv(l.monto); x.ids.push(l.id); if ((l.checkout || '') > (x.fin || '')) x.fin = l.checkout;
+  });
+  extra.forEach(e => {
+    const x = rg[e.codigo] = rg[e.codigo] || { codigo: e.codigo, huesped: e.huesped, anuncio: e.anuncio, ini: e.checkin, fin: e.checkout, regC: 0, ids: [] };
+    x.regC += ctv(e.monto); x.ids.push('nuevo'); if ((e.checkout || '') > (x.fin || '')) x.fin = e.checkout;
   });
   out.ult = RESOL.reduce((a, r) => (r.fecha || '') > a ? r.fecha : a, '');
   Object.keys(Object.assign({}, g, rg)).forEach(c => {
@@ -2493,6 +2531,38 @@ function resolCuadre() {
 function resolFaltantes() {
   const c = resolCuadre(); if (c === null) return null;
   return c.filter(x => x.estado === 'falta').sort((a, b) => (b.fecha || '').localeCompare(a.fecha || ''));
+}
+/* ---- v34 · Capa 2: aviso al guardar un cobro que parece repetido ----
+   Tres señales, ninguna bloquea (hay cobros iguales legítimos: se confirma con un toque):
+   1) la reserva ya tiene el mismo servicio, por el mismo valor y con la misma forma de pago;
+   2) el formulario trae dos líneas iguales;
+   3) en «Centro de resoluciones», lo registrado quedaría por encima de lo que dice el CSV de Airbnb.
+   nuevas: [{item, monto, medio}] sin descuentos · quitar: ids de cobros que este guardado reemplaza · editando: true si se edita un cobro. */
+function avisosCobro(r, nuevas, quitar, editando) {
+  const av = [], cod = r.codigo, q = quitar || [], grupos = {};
+  nuevas.forEach(n => { const k = [n.item, ctv(n.monto), n.medio].join('|'); (grupos[k] = grupos[k] || []).push(n); });
+  Object.keys(grupos).forEach(k => {
+    const g = grupos[k], n = g[0];
+    if (g.length > 1) av.push({ k: 'dentro|' + k, t: 'Hay ' + g.length + ' líneas iguales en este formulario: «' + n.item + '» por ' + money(n.monto) + '.' });
+    if (editando) return;   // editar un cobro no crea otro
+    const ya = (DATA.lineas || []).filter(l => l.codigo === cod && q.indexOf(l.id) < 0 && l.item === n.item && l.medio === n.medio && ctv(l.monto) === ctv(n.monto));
+    if (ya.length) av.push({ k: 'ya|' + k, t: 'Esta reserva ya tiene «' + n.item + '» por ' + money(n.monto) + ' (' + medioN(n.medio) + '): ' + ya.slice(0, 3).map(l => l.id).join(' · ') + '. ¿Es otro cobro?' });
+  });
+  const res = nuevas.filter(n => n.medio === 'CENTRO DE RESOLUCIONES');
+  if (res.length) {
+    const antes = resolCuadre();
+    if (antes) {   // null = el maestro no trae resoluciones: no hay con qué comparar
+      const desp = resolCuadre({ quitar: q, extra: res.map(n => ({ codigo: cod, huesped: r.huesped, anuncio: r.anuncio, checkin: r.checkin, checkout: r.checkout, monto: n.monto })) });
+      const sobraDe = c => { const x = c.filter(y => y.codigo === cod && y.estado === 'sobra')[0]; return x ? ctv(x.sobra) : 0; };
+      if (sobraDe(desp) > sobraDe(antes)) {
+        const x = desp.filter(y => y.codigo === cod && y.estado === 'sobra')[0];
+        av.push({ k: 'csv|' + cod + '|' + ctv(x.reg), t: x.lineas.length
+          ? 'Con este cobro, lo registrado en Centro de resoluciones llegaría a ' + money(x.reg) + ' y el CSV de Airbnb trae ' + money(x.csv) + ' para esta reserva.'
+          : 'El CSV de Airbnb (hasta ' + fechaCorta(desp.ult) + ') no trae resoluciones para esta reserva.' });
+      }
+    }
+  }
+  return av;
 }
 function renderResol() {
   const nota = $('resolNota'); if (!nota) return;
