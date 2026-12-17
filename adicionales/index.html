@@ -8,7 +8,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <meta name="robots" content="noindex, nofollow">
 <title>Ingresos adicionales · Cima Blanca</title>
-<meta name="app-version" content="adicionales v32 · «Una sola historia del dinero»: la ficha «Total» pasa a llamarse «Extras» (misma cifra) · v31 · Evolución del cobro con el componente común de gráficos (CBG v1.2) · v26 · botón No-show también en la reserva elegida (sirve para reservas anteriores al 1 oct) · v25 · el Simulador usa las mismas reservas que las fichas y deja fijo el no-show · v24 · la línea No-show trae «Reabrir reserva» en vez de lápiz y papelera · v23 · fichas: Reservas, Con servicios adicionales, Total, Promedio por reserva · v22 · No-show automático con Deshacer y candado · v21 · botón No-show igual en todas las pantallas · v20: ámbar con glow suave · v19 · cada servicio pide su propia forma de pago (no se hereda) · v18: forma de pago obligatoria · v17: cierre de estadías, Noches en vez de Desde/Hasta, lista compacta, estado en el desplegable, Resolución sin detalle">
+<meta name="app-version" content="adicionales v33 · Resoluciones del CSV: cada resolución de Airbnb (CLA-…) cuenta una sola vez (la más reciente); la alerta avisa también cuando lo registrado supera al CSV («Registrado de más») y deja en «Pendiente de CSV», sin alarma, las estadías posteriores al último CSV; comparación en centavos · v32 · «Una sola historia del dinero»: la ficha «Total» pasa a llamarse «Extras» (misma cifra) · v31 · Evolución del cobro con el componente común de gráficos (CBG v1.2) · v26 · botón No-show también en la reserva elegida (sirve para reservas anteriores al 1 oct) · v25 · el Simulador usa las mismas reservas que las fichas y deja fijo el no-show · v24 · la línea No-show trae «Reabrir reserva» en vez de lápiz y papelera · v23 · fichas: Reservas, Con servicios adicionales, Total, Promedio por reserva · v22 · No-show automático con Deshacer y candado · v21 · botón No-show igual en todas las pantallas · v20: ámbar con glow suave · v19 · cada servicio pide su propia forma de pago (no se hereda) · v18: forma de pago obligatoria · v17: cierre de estadías, Noches en vez de Desde/Hasta, lista compacta, estado en el desplegable, Resolución sin detalle">
 <link rel="icon" type="image/png" href="../Cima-Blanca-logo.png">
 <link rel="apple-touch-icon" href="../Cima-Blanca-logo.png">
 <meta name="theme-color" content="#0a2233">
@@ -355,6 +355,8 @@ details.cat-i.off{opacity:.65}
 
 .alerta.resol{margin-bottom:14px}
 .alerta.resol ul{list-style:none;margin:10px 0 0;padding:0}
+.alerta.resol.bad{border-left-color:var(--bad);background:var(--bad-bg)}
+.alerta.resol.bad b{color:var(--bad)}
 .rl-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
 .rl-row:first-child{border-top:none}
 .rl-t b{display:block;font-size:14px;overflow-wrap:anywhere}
@@ -714,6 +716,16 @@ details.cat-i,.sim-i{border:1.5px solid var(--line)}
         <b><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.01" stroke-linecap="round"/></svg><span id="resolT">Faltan resoluciones</span></b>
         <div class="small" id="resolS"></div>
         <ul id="resolL"></ul>
+      </div>
+      <div class="alerta resol bad" id="resolSobra" role="status" hidden>
+        <b><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.01" stroke-linecap="round"/></svg><span id="resolST">Registrado de más</span></b>
+        <div class="small" id="resolSS"></div>
+        <ul id="resolSL"></ul>
+      </div>
+      <div class="alerta resol info" id="resolEspera" role="status" hidden>
+        <b><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.01" stroke-linecap="round"/></svg><span id="resolET">Pendiente de CSV</span></b>
+        <div class="small" id="resolES"></div>
+        <ul id="resolEL"></ul>
       </div>
       <div class="small" id="resolNota" hidden style="margin:0 4px 12px">Para ver las resoluciones del CSV, abre Ingresos una vez y pulsa «Leer Drive y procesar».</div>
       <div class="alerta resol" id="sdAlerta" role="status" hidden>
@@ -2427,36 +2439,108 @@ $('simLista').addEventListener('click', e => {
 });
 $('simReset').onclick = () => { $('simDP').value = 0; $('simDA').value = 0; SIM.over = {}; if (simAnio !== null) { const D = simDatos(simAnio); renderSimLista(D); renderSimRes(D); } };
 
-/* ================= RESOLUCIONES DEL CSV SIN REGISTRAR ================= */
-// Por reserva: lo que dice el CSV (pagos menos ajustes de resolución) frente a lo registrado aquí con medio CENTRO DE RESOLUCIONES.
-function resolFaltantes() {
-  if (!Array.isArray(RESOL)) return null;
-  const g = {};
-  RESOL.forEach(r => { const x = g[r.codigo_confirmacion] = g[r.codigo_confirmacion] || { codigo: r.codigo_confirmacion, huesped: r.huesped, anuncio: r.anuncio, ini: r.fecha_inicio, fin: r.fecha_finalizacion, csv: 0, lineas: [] }; x.csv += r.monto; x.lineas.push(r); });
-  const out = [];
-  Object.keys(g).forEach(c => {
-    const reg = DATA.lineas.filter(l => l.codigo === c && l.medio === 'CENTRO DE RESOLUCIONES').reduce((a, l) => a + l.monto, 0);
-    const falta = Math.round((g[c].csv - reg) * 100) / 100;
-    if (falta > 0.005) out.push(Object.assign({ reg: Math.round(reg * 100) / 100, falta: falta }, g[c]));
+/* ================= RESOLUCIONES DEL CSV (v33) ================= */
+// Por reserva: lo que dice el CSV frente a lo registrado aquí con medio CENTRO DE RESOLUCIONES.
+//  · Cada resolución de Airbnb (código CLA-…) cuenta UNA sola vez, la línea más reciente: Airbnb repite el mismo cobro en el archivo «pendiente» y en el «pagado».
+//  · Todo se compara en centavos (sin errores de redondeo).
+//  · estado «falta»: el CSV trae más de lo registrado · «sobra»: lo registrado supera al CSV (posible duplicado)
+//    «espera»: la estadía es posterior al último CSV, todavía no se puede comprobar (sin alarma).
+const ctv = n => Math.round((Number(n) || 0) * 100);
+// Identificador de la resolución: el código CLA-…; si el CSV no lo trae (casos viejos), el número largo que sigue a «resolución».
+function resolId(r) {
+  const t = Object.keys(r).map(k => typeof r[k] === 'string' ? r[k] : '').join(' ');
+  const a = t.match(/CLA-[A-Z0-9]+/); if (a) return a[0];
+  const n = t.match(/resoluci[oó]n\s+(\d{8,})/i); return n ? n[1] : '';
+}
+// Una línea por resolución (reserva + tipo + identificador): gana la de fecha más reciente; en empate, la que viene después.
+// Una línea sin identificador no se puede comparar con otra: cuenta tal cual.
+function resolUnicas() {
+  const m = {}, sin = [];
+  RESOL.forEach(r => {
+    const id = resolId(r); if (!id) { sin.push(r); return; }
+    const k = [r.codigo_confirmacion, r.tipo, id].join('|');
+    if (!m[k] || String(r.fecha || '') >= String(m[k].fecha || '')) m[k] = r;
   });
-  return out.sort((a, b) => (b.lineas[b.lineas.length - 1].fecha || '').localeCompare(a.lineas[a.lineas.length - 1].fecha || ''));
+  return Object.keys(m).map(k => m[k]).concat(sin);
+}
+function resolCuadre() {
+  if (!Array.isArray(RESOL)) return null;
+  const out = []; out.ult = '';
+  if (!RESOL.length) return out;   // sin líneas de resolución no hay hasta dónde llega el CSV: no se emite veredicto
+  const g = {};
+  resolUnicas().forEach(r => {
+    const x = g[r.codigo_confirmacion] = g[r.codigo_confirmacion] || { codigo: r.codigo_confirmacion, huesped: r.huesped, anuncio: r.anuncio, ini: r.fecha_inicio, fin: r.fecha_finalizacion, fecha: '', csvC: 0, lineas: [] };
+    x.csvC += ctv(r.monto); x.lineas.push(r); if ((r.fecha || '') > x.fecha) x.fecha = r.fecha || '';
+  });
+  const rg = {};
+  (DATA.lineas || []).forEach(l => {
+    if (l.medio !== 'CENTRO DE RESOLUCIONES') return;
+    const x = rg[l.codigo] = rg[l.codigo] || { codigo: l.codigo, huesped: l.huesped, anuncio: l.anuncio, ini: l.checkin, fin: l.checkout, regC: 0, ids: [] };
+    x.regC += ctv(l.monto); x.ids.push(l.id); if ((l.checkout || '') > (x.fin || '')) x.fin = l.checkout;
+  });
+  out.ult = RESOL.reduce((a, r) => (r.fecha || '') > a ? r.fecha : a, '');
+  Object.keys(Object.assign({}, g, rg)).forEach(c => {
+    const a = g[c], b = rg[c], csvC = a ? a.csvC : 0, regC = b ? b.regC : 0, dif = csvC - regC;
+    if (!dif) return;
+    const base = a || b, finMax = [a && a.fin, b && b.fin].filter(Boolean).sort().pop() || '';
+    const x = { codigo: c, huesped: base.huesped, anuncio: base.anuncio, ini: base.ini, fin: base.fin, finMax: finMax, fecha: a ? a.fecha : '', csv: csvC / 100, reg: regC / 100, lineas: a ? a.lineas : [], ids: b ? b.ids : [] };
+    if (dif > 0) { x.estado = 'falta'; x.falta = dif / 100; }
+    else { x.estado = (finMax && finMax >= out.ult) ? 'espera' : 'sobra'; x.sobra = -dif / 100; }
+    out.push(x);
+  });
+  return out;
+}
+function resolFaltantes() {
+  const c = resolCuadre(); if (c === null) return null;
+  return c.filter(x => x.estado === 'falta').sort((a, b) => (b.fecha || '').localeCompare(a.fecha || ''));
 }
 function renderResol() {
-  const box = $('resolAlerta'), nota = $('resolNota'); if (!box) return;
-  const f = resolFaltantes();
-  nota.hidden = !(f === null && RESERVAS.length);
-  if (f === null) { box.hidden = true; return; }
-  box.hidden = !f.length; if (!f.length) return;
-  const tot = f.reduce((a, x) => a + x.falta, 0);
-  $('resolT').textContent = f.length === 1 ? 'Falta registrar 1 resolución del CSV' : 'Faltan registrar ' + f.length + ' resoluciones del CSV';
-  $('resolS').textContent = 'Suma pendiente: ' + money(tot) + '. Airbnb ya te las pagó; falta anotarlas aquí.';
-  $('resolL').innerHTML = f.map(x => '<li class="rl-row"><div class="rl-t"><b>' + esc(x.huesped || 'Sin nombre') + '</b><span>' + esc(x.codigo) + ' · ' + esc(fechaCorta((x.lineas[x.lineas.length - 1] || {}).fecha || '')) + '</span>' +
-    '<span>CSV ' + money(x.csv) + ' · registrado ' + money(x.reg) + ' · <b>falta ' + money(x.falta) + '</b></span></div><div class="rl-b"><button type="button" class="btn btn-acc btn-sm" data-rr="' + esc(x.codigo) + '">Registrar</button><button type="button" class="btn btn-ghost btn-sm" data-rs0="' + esc(x.codigo) + '">Sin detalle</button></div></li>').join('');
+  const nota = $('resolNota'); if (!nota) return;
+  const c = resolCuadre();
+  nota.hidden = !(c === null && RESERVAS.length);
+  const por = e => (c || []).filter(x => x.estado === e);
+  const reciente = (a, b) => (b.finMax || '').localeCompare(a.finMax || '');
+  const falta = por('falta').sort((a, b) => (b.fecha || '').localeCompare(a.fecha || '')), sobra = por('sobra').sort(reciente), espera = por('espera').sort(reciente);
+  const csvTxt = x => x.lineas.length ? money(x.csv) : 'Sin datos';
+  const nb = t => esc(t).replace(/ /g, '\u00A0');   // la fecha no se parte en dos renglones en el celular
+  // 1) Falta registrar (ámbar): el CSV trae más de lo anotado
+  $('resolAlerta').hidden = !falta.length;
+  if (falta.length) {
+    const tot = falta.reduce((a, x) => a + ctv(x.falta), 0) / 100;
+    $('resolT').textContent = falta.length === 1 ? 'Falta registrar 1 resolución del CSV' : 'Faltan registrar ' + falta.length + ' resoluciones del CSV';
+    $('resolS').textContent = 'Suma pendiente: ' + money(tot) + '. Airbnb ya te las pagó; falta anotarlas aquí.';
+    $('resolL').innerHTML = falta.map(x => '<li class="rl-row"><div class="rl-t"><b>' + esc(x.huesped || 'Sin nombre') + '</b><span>' + esc(x.codigo) + ' · ' + nb(fechaCorta(x.fecha)) + '</span>' +
+      '<span>CSV ' + money(x.csv) + ' · registrado ' + money(x.reg) + ' · <b>falta ' + money(x.falta) + '</b></span></div><div class="rl-b"><button type="button" class="btn btn-acc btn-sm" data-rr="' + esc(x.codigo) + '">Registrar</button><button type="button" class="btn btn-ghost btn-sm" data-rs0="' + esc(x.codigo) + '">Sin detalle</button></div></li>').join('');
+  }
+  // 2) Registrado de más (rojo): lo anotado supera al CSV, posible duplicado
+  $('resolSobra').hidden = !sobra.length;
+  if (sobra.length) {
+    const tot = sobra.reduce((a, x) => a + ctv(x.sobra), 0) / 100;
+    $('resolST').textContent = sobra.length === 1 ? 'Registrado de más en 1 reserva' : 'Registrado de más en ' + sobra.length + ' reservas';
+    $('resolSS').textContent = 'Sobran ' + money(tot) + ' frente a lo que Airbnb cobró según el CSV. Confirma en Airbnb y borra el cobro repetido.';
+    $('resolSL').innerHTML = sobra.map(x => '<li class="rl-row"><div class="rl-t"><b>' + esc(x.huesped || 'Sin nombre') + '</b><span>' + esc(x.codigo) + ' · check-in ' + nb(fechaCorta(x.ini)) + '</span>' +
+      '<span>CSV ' + csvTxt(x) + ' · registrado ' + money(x.reg) + ' · <b>sobran ' + money(x.sobra) + '</b></span><span>Cobros: ' + x.ids.map(esc).join(' · ') + '</span></div>' +
+      '<div class="rl-b"><button type="button" class="btn btn-ghost btn-sm" data-rv="' + esc(x.codigo) + '">Ver cobros</button></div></li>').join('');
+  }
+  // 3) Pendiente de CSV (neutro): estadías posteriores al último CSV, todavía no se pueden comprobar
+  $('resolEspera').hidden = !espera.length;
+  if (espera.length) {
+    $('resolET').textContent = espera.length === 1 ? 'Pendiente de CSV · 1 reserva' : 'Pendiente de CSV · ' + espera.length + ' reservas';
+    $('resolES').textContent = 'Son estadías posteriores al último CSV (' + fechaCorta(c.ult) + '). Cuando subas un CSV nuevo, confirma que Airbnb cobró estos valores.';
+    $('resolEL').innerHTML = espera.map(x => '<li class="rl-row"><div class="rl-t"><b>' + esc(x.huesped || 'Sin nombre') + '</b><span>' + esc(x.codigo) + ' · check-in ' + nb(fechaCorta(x.ini)) + '</span>' +
+      '<span>Registrado ' + money(x.reg) + ' · ' + (x.lineas.length ? 'CSV ' + money(x.csv) : 'aún sin datos en el CSV') + '</span></div></li>').join('');
+  }
 }
 function claDe(f) {
   const c = {}; (f.lineas || []).forEach(r => Object.keys(r).forEach(k => { const v = r[k]; if (typeof v === 'string') (v.match(/CLA-[A-Z0-9]+/g) || []).forEach(x => { c[x] = 1; }); }));
   const a = Object.keys(c); return a.length ? a.join(', ') : 'Resolución del CSV de Airbnb';
 }
+// «Ver cobros»: abre la lista de cobros filtrada por la reserva para encontrar el repetido
+$('resolSL').addEventListener('click', e => {
+  const v = e.target.closest('[data-rv]'); if (!v) return;
+  $('buscar').value = v.dataset.rv; regVer = 40; renderLista();
+  try { $('lista').scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (x) {}
+});
 $('resolL').addEventListener('click', async e => {
   const sd = e.target.closest('[data-rs0]');
   if (sd) {
