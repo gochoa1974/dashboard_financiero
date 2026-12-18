@@ -1,0 +1,1663 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="cb-modulo" content="dashboard">
+<script src="../auth.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>KPI · Cima Blanca</title>
+<meta name="theme-color" content="#0a2233">
+<link rel="icon" type="image/png" href="../Cima-Blanca-logo.png">
+<link rel="apple-touch-icon" href="../Cima-Blanca-logo.png">
+<link rel="stylesheet" href="../estilos_cb_v1_2026-10-15_2125.css">
+<script src="../tema_cb_v1_2026-10-15_2125.js"></script>
+<script src="../listings_cb_v1_2026-11-10_1330.js"></script>
+<script src="../cancel_cb_v1_2026-11-26_1600.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<!-- KPI v1.0 (17 dic 2026): pantalla nueva, con su propia tarjeta en la barra (KPI · Hoy · Dinero · Reservas · Hotelería) y en el Dashboard. No cambia ni quita nada de las demás pantallas.
+     Lee solo lo que la app ya guarda en este aparato: reservas y extras del maestro de Ingresos (cimablanca_ing_maestro), cancelaciones (cimablanca_canc_data), costo de limpieza de Parámetros (cb_hot_limp_v1),
+     anuncios (cb_listings_v1) y gastos de la hoja Gastos (cb_gastos_base_v1 + cb_gastos_ops_v4). No escribe nada, salvo refrescar la copia del costo de limpieza que ya usa Hotelería.
+     Vuelta atrás: borrar la carpeta kpi/ y poner los index.html anteriores de beta/ y dashboard/. -->
+<style>
+
+/* Concepto: lista contable por mes. Cada mes es un subtotal que se despliega en sus reservas; las columnas son las mismas en el subtotal y en la reserva, para leer y comparar en vertical. */
+/* Tokens: salen del estilo compartido de la app (claro / oscuro con tema_cb). Solo los colores de estado y de anuncio son propios de esta pantalla. */
+:root{
+  --bg:var(--fondo);--card:var(--tarjeta);--ink:var(--texto);--ink2:var(--texto-2);--ink3:color-mix(in srgb,var(--texto-2) 72%,var(--fondo));
+  --line:var(--linea);--line2:color-mix(in srgb,var(--linea) 55%,var(--tarjeta));
+  --acc:var(--acento-texto);--on-acc:#fff;--acc-soft:color-mix(in srgb,var(--acento) 14%,transparent);--acc-ink:var(--acento-texto);
+  --good:#0c7a56;--bad:#b3341f;--warn:#9a5b00;--warn-soft:#fff1d6;--bad-soft:#fde8e4;--good-soft:#dff4ec;
+  --head:#0a2233;--head-ink:#ffffff;--zebra:color-mix(in srgb,var(--texto) 3%,var(--tarjeta));--shadow:0 1px 2px rgba(10,34,51,.06),0 6px 18px rgba(10,34,51,.05);
+  --l1:#2f5fe3;--l2:#0c8a6a;--l3:#b5701a;
+  --font:var(--fuente);
+}
+:root[data-modo="oscuro"]{
+  --on-acc:#04261a;--good:#4fd1a0;--bad:#ff8a73;--warn:#f0b35a;--warn-soft:#3a2b10;--bad-soft:#3d1c16;--good-soft:#12342a;
+  --head:#16293a;--head-ink:#eaf1f7;--shadow:none;--l1:#6f95ff;--l2:#4fd1a0;--l3:#f0b35a;color-scheme:dark}
+@media (prefers-color-scheme:dark){:root[data-modo="auto"]{
+  --on-acc:#04261a;--good:#4fd1a0;--bad:#ff8a73;--warn:#f0b35a;--warn-soft:#3a2b10;--bad-soft:#3d1c16;--good-soft:#12342a;
+  --head:#16293a;--head-ink:#eaf1f7;--shadow:none;--l1:#6f95ff;--l2:#4fd1a0;--l3:#f0b35a;color-scheme:dark}}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:14px;line-height:1.45;
+  padding-inline:max(16px,env(safe-area-inset-left,0px)) max(16px,env(safe-area-inset-right,0px));padding-block:20px 40px;-webkit-text-size-adjust:100%}
+.wrap{max-width:1240px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+button{font:inherit;color:inherit;cursor:pointer}
+.num{font-variant-numeric:tabular-nums}
+
+/* encabezado */
+.top{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;justify-content:space-between}
+h1{font-size:24px;font-weight:800;letter-spacing:-.01em;margin:0;text-wrap:balance}
+.sub{color:var(--ink2);font-size:13px;margin:2px 0 0}
+.protoX{font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--warn);background:var(--warn-soft);padding:3px 9px;border-radius:99px}
+
+/* filtros de período (mismo patrón que Hotelería) */
+.filt{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.seg{display:inline-flex;gap:2px;background:color-mix(in srgb,var(--ink) 7%,transparent);padding:3px;border-radius:99px;flex-wrap:wrap}
+.seg button{position:relative}.seg button::after{content:"";position:absolute;left:0;right:0;top:-5px;bottom:-5px}
+.seg button{border:0;background:transparent;padding:7px 14px;border-radius:99px;font-weight:700;font-size:13px;color:var(--ink2);min-height:34px}
+.seg button[aria-pressed="true"]{background:var(--acc);color:var(--on-acc)}
+.seg button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+.seg button.multi{transition:transform .12s ease}
+.seg button.multi.hold{transform:scale(.95)}
+.seg .cv{margin-left:5px;opacity:.85;transition:transform .15s ease;flex:none}
+.seg button.multi{display:inline-flex;align-items:center}
+.seg button.multi.open .cv{transform:rotate(180deg)}
+@media (prefers-reduced-motion:reduce){.seg button.multi,.seg .cv{transition:none}}
+.dp.dpm{width:176px;padding:6px;border-radius:14px}
+.dpbk.dpkm.show{background:transparent!important}
+@media (max-width:640px){.dp.dpm{left:var(--dl)!important;top:var(--dt)!important;right:auto!important;bottom:auto!important;width:176px;padding:6px;max-height:none;overflow:visible}}
+.dp .dmi{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:48px;border:0;background:transparent;border-radius:12px;padding:8px 12px;text-align:left;color:var(--ink)}
+.dp .dmi:hover{background:color-mix(in srgb,var(--acc) 6%,var(--card))}
+.dp .dmi.on{background:var(--acc-soft);color:var(--acc-ink)}
+.dp .dmi b{display:block;font-size:15px;font-weight:800}
+.dp .dmi i{font-style:normal;font-weight:800;font-size:16px;color:var(--acc)}
+.dp .dmi:disabled{opacity:.4}
+.dp .dmi:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+.seg button:focus-visible,.pill:focus-visible,.mh:focus-visible,.link:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.pill{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:7px 14px;font-weight:700;font-size:13px;min-height:40px;display:inline-flex;align-items:center;gap:6px}
+.pill[aria-expanded="true"]{border-color:var(--acc);color:var(--acc-ink)}
+.nav{display:inline-flex;align-items:center;gap:2px;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:2px}
+.nav button{border:0;background:transparent;width:36px;height:36px;border-radius:50%;font-size:18px;font-weight:700;color:var(--ink2)}
+.nav button:disabled{opacity:.3;cursor:default}
+.nav b{min-width:116px;text-align:center;font-weight:800;font-size:13px}
+.nav.on{border-color:var(--acc)}
+.nav button.nlab{width:auto;height:46px;border-radius:99px;padding:0 12px;display:inline-flex;align-items:center;gap:6px;color:var(--ink)}
+.nav button.nlab:hover,.nav button.nlab[aria-expanded="true"]{background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.nav button.nlab>span.car{font-size:11px;color:var(--acc-ink)}
+.nlab .nl{display:flex;flex-direction:column;align-items:center;line-height:1.2;min-width:108px}
+.nlab .nl small{font-size:11px;font-weight:700;color:var(--acc-ink)}
+.nlab .nl b{min-width:0;font-size:14px}
+.nav button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+@media (max-width:640px){.nav button{width:44px;height:44px}.nav button.nlab{width:auto;height:48px}.pill{min-height:44px}.seg button{min-height:44px;padding:7px 10px}.seg{max-width:100%}}
+@media (max-width:400px){.seg button{padding:7px 9px}.seg button.multi{padding-right:7px}.seg .cv{margin-left:4px}}
+@media (max-width:340px){.seg button{padding:7px 6px;font-size:12.5px}.seg .cv{display:none}}
+.panel{display:flex;flex-wrap:wrap;gap:10px;align-items:end;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.panel label{display:flex;flex-direction:column;gap:3px;font-size:12px;font-weight:700;color:var(--ink2)}
+select,input[type=search]{font:inherit;font-weight:600;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:40px}
+input[type=search]{min-width:0;width:100%}
+.rango{color:var(--ink2);font-size:13px;font-weight:600}
+
+/* resumen del período */
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.tile{background:var(--card);border-radius:18px;padding:14px 16px;box-shadow:var(--shadow);min-width:0}
+.tile .k{font-size:12px;font-weight:700;color:var(--ink2);letter-spacing:.02em}
+.tile .v{font-size:25px;font-weight:800;letter-spacing:-.01em;margin-top:2px;overflow-wrap:anywhere}
+.tile .s{font-size:12px;color:var(--ink2);margin-top:2px}
+.tile.adr{grid-column:span 1}
+.adrs{display:grid;gap:5px;margin-top:6px}
+.adrs div{display:flex;justify-content:space-between;gap:8px;font-size:13px;font-weight:600;color:var(--ink2)}
+.adrs b{color:var(--ink);font-size:15px;font-weight:800}
+.adrs .mine b{color:var(--acc-ink)}
+
+/* barra de herramientas de la lista */
+.tools{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between}
+.search{flex:1 1 240px;max-width:380px;min-width:0}
+.link{border:0;background:transparent;color:var(--acc-ink);font-weight:800;font-size:13px;padding:8px 4px;min-height:36px}
+.link+.link{margin-left:6px}
+
+/* tabla ancha */
+.tw{background:var(--card);border-radius:18px;box-shadow:var(--shadow);overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:980px}
+thead th{position:sticky;top:0;background:var(--head);color:var(--head-ink);font-size:11.5px;font-weight:700;letter-spacing:.03em;text-align:right;padding:11px 8px;white-space:nowrap;z-index:1}
+thead th.l{text-align:left}
+thead th:first-child{border-top-left-radius:18px}thead th:last-child{border-top-right-radius:18px}
+th small{display:block;font-weight:500;opacity:.7;letter-spacing:0;font-size:10.5px}
+td{padding:8px 8px;font-size:13px;text-align:right;border-bottom:1px solid var(--line2);vertical-align:middle;white-space:nowrap}
+td.l{text-align:left}
+tr.mh{cursor:pointer;background:var(--card)}
+tr.mh td{font-weight:800;border-bottom:1px solid var(--line);padding-block:12px}
+tr.mh:hover td{background:color-mix(in srgb,var(--acc) 6%,var(--card))}
+tr.mh[aria-expanded="true"] td{background:var(--acc-soft)}
+.chev{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:8px;background:color-mix(in srgb,var(--ink) 8%,transparent);margin-right:8px;font-size:16px;font-weight:800;line-height:1;vertical-align:middle;transition:transform .15s}
+tr[aria-expanded="true"] .chev,.mc[aria-expanded="true"] .chev{background:var(--acc);color:var(--on-acc)}
+tr.rv:nth-child(even) td{background:var(--zebra)}
+tr.rv td{font-weight:600}
+tr.rv.fut td{color:var(--ink3)}
+.nm{white-space:normal;font-weight:800;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.cod{font-size:11.5px;color:var(--ink3);font-weight:600}
+.aj{font-weight:800;color:var(--acc-ink)}
+.mut{color:var(--ink3);font-weight:600}
+.low{color:var(--bad)}
+.tag{display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:.03em;text-transform:uppercase;padding:2px 7px;border-radius:99px;background:color-mix(in srgb,var(--ink) 9%,transparent);color:var(--ink2)}
+.tag.c{background:var(--bad-soft);color:var(--bad)}
+.tag.f{background:var(--acc-soft);color:var(--acc-ink)}
+.tag.e{background:var(--warn-soft);color:var(--warn)}
+.tag.d{background:var(--good-soft);color:var(--good)}
+.lst{display:inline-flex;align-items:center;gap:6px;font-weight:700}
+.lst i{width:9px;height:9px;border-radius:50%;flex:none;background:var(--l1)}
+.lst.l0 i{background:var(--ink3)}.lst.l2 i{background:var(--l2)}.lst.l3 i{background:var(--l3)}
+.pcs{font-weight:600;color:var(--ink2);font-size:12px}
+
+/* tarjetas (celular) */
+.cards{display:none;flex-direction:column;gap:10px}
+.mc{background:var(--card);border-radius:18px;box-shadow:var(--shadow);overflow:hidden}
+.mc>button.mhd{display:block;width:100%;text-align:left;border:0;background:transparent;padding:14px 14px 12px}
+.mc[aria-expanded="true"]>button.mhd{background:var(--acc-soft)}
+.mhd .r1{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.mhd .mn{font-weight:800;font-size:15px;display:flex;align-items:center}.mhd .mn .chev{flex:none}
+.mhd .cnt{font-size:12px;font-weight:700;color:var(--ink2);text-align:right;white-space:nowrap}
+.g4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px;margin-top:10px}
+.g4 div,.g6 div{min-width:0}
+.g4 span,.g6 span{display:block;font-size:11px;font-weight:700;color:var(--ink2);letter-spacing:.02em}
+.g4 b,.g6 b{font-size:14.5px;font-weight:800}
+.rc{padding:12px 14px;border-top:1px solid var(--line2)}
+.rc.fut{opacity:.75}
+.rc .r1{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.rc .r2{color:var(--ink2);font-size:12.5px;font-weight:600;margin-top:2px;display:flex;flex-wrap:wrap;gap:2px 10px;align-items:center}
+.g6{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 10px;margin-top:10px}
+.g6 b{font-size:13.5px}
+.vacio{background:var(--card);border-radius:18px;padding:28px 18px;text-align:center;box-shadow:var(--shadow)}
+.vacio b{display:block;font-size:16px;margin-bottom:4px}
+
+/* notas */
+details.how{background:var(--card);border-radius:16px;padding:12px 16px;box-shadow:var(--shadow)}
+details.how summary{cursor:pointer;font-weight:800;font-size:13.5px;min-height:28px}
+details.how ul{margin:10px 0 0;padding-left:18px;color:var(--ink2);font-size:13px;display:flex;flex-direction:column;gap:6px}
+details.how b{color:var(--ink)}
+.foot{color:var(--ink3);font-size:12px;font-weight:600}
+
+@media (max-width:1100px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:820px){
+  .tw{display:none}.cards{display:flex}
+  h1{font-size:21px}
+  .tile .v{font-size:22px}
+  .search{max-width:none;flex-basis:100%}
+}
+@media (max-width:430px){
+  .g6{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .nav b{min-width:100px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* ===== pestañas y vistas nuevas ===== */
+.bases{padding:6px 16px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.bases .gr{display:grid;grid-template-columns:minmax(0,1.05fr) repeat(3,minmax(0,1fr));align-items:center}
+.bases .gr>div{padding:12px 8px;min-width:0}
+.bases .gr+.gr{border-top:1px solid var(--line2)}
+.bases .gh{font-size:12px;font-weight:700;color:var(--ink2);border-bottom:1px solid var(--line)}
+.bases .gh .c{text-align:center}
+.bases .gh b{display:block;font-size:13px;color:var(--ink);font-weight:800}
+.bases .gh small{display:block;font-weight:500;color:var(--ink3);font-size:11px;margin-top:2px}
+.bases .gh .sh{display:none}
+.bases .rl{padding-left:0}
+.bases .rl b{display:block;font-size:13px;font-weight:800}
+.bases .rl small{display:block;font-size:11px;color:var(--ink2);font-weight:500;margin-top:2px}
+.bases .c{text-align:center}
+.bases .bv{font-size:17px;font-weight:800}
+.bases .c.me{background:var(--acc-soft)}
+.bases .gh .c.me{border-top-left-radius:12px;border-top-right-radius:12px}
+.bases .gr:last-child .c.me{border-bottom-left-radius:12px;border-bottom-right-radius:12px}
+@media (max-width:760px){
+  .bases{padding:4px 12px}
+  .bases .gr{grid-template-columns:minmax(0,.95fr) repeat(3,minmax(0,1fr))}
+  .bases .gr>div{padding:12px 4px}
+  .bases .gh .lg{display:none}.bases .gh .sh{display:block}
+  .bases .bv{font-size:15.5px}
+  .bases .dl{font-size:11px;padding:2px 6px}
+  .bases .bdp{font-size:10.5px}
+  .tiles.t3 .tile:last-child:nth-child(odd){grid-column:1/-1}
+}
+
+/* ===== KPI: «Comparar métricas» (tarjeta al estilo de PriceLabs) ===== */
+.kcard{background:var(--card);border-radius:18px;box-shadow:var(--shadow);overflow:hidden}
+.kcard .kh{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 8px 6px 16px;border-bottom:1px solid var(--line2);min-height:56px}
+.kcard .kh h3{font-size:16px;font-weight:800;margin:0}
+.kq{border:0;background:transparent;width:44px;height:44px;border-radius:99px;display:inline-flex;align-items:center;justify-content:center;color:var(--ink2);flex:none}
+.kq:hover{background:color-mix(in srgb,var(--ink) 7%,transparent)}
+.kq[aria-expanded="true"]{color:var(--acc-ink);background:var(--acc-soft)}
+.kq:focus-visible,.kl:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+.kctl{display:grid;grid-template-columns:minmax(0,1fr);gap:14px 16px;padding:14px 16px 2px}
+.kf{min-width:0}
+.kf>label{display:block;font-size:12px;font-weight:700;color:var(--ink2)}
+.ksel{position:relative;margin-top:5px}
+.ksel select{appearance:none;-webkit-appearance:none;width:100%;min-height:48px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;font-weight:800;font-size:15px;padding:10px 40px 10px 12px;text-overflow:ellipsis;cursor:pointer}
+.ksel::after{content:"";position:absolute;right:15px;top:50%;width:8px;height:8px;border-right:2px solid var(--ink2);border-bottom:2px solid var(--ink2);transform:translateY(-72%) rotate(45deg);pointer-events:none}
+.ksel select:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.kpills{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
+.kpill{display:flex;align-items:center;justify-content:flex-start;gap:7px;min-height:44px;min-width:0;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font-weight:700;font-size:13.5px;padding:6px 10px;text-align:left;white-space:nowrap}
+.kpill svg{flex:none;opacity:.8}
+.kpill span{overflow:hidden;text-overflow:ellipsis}
+.kpill:disabled{background:color-mix(in srgb,var(--ink) 6%,var(--card));color:var(--ink2);border-color:var(--line2);cursor:default}
+.kpill:not(:disabled):hover{border-color:var(--acc)}
+.kpill:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.kph{margin:6px 0 0;min-height:16px;font-size:12px;font-weight:600;color:var(--ink2)}
+.kph:empty{display:none}
+.kph.warn{color:var(--warn)}
+.kempty{margin:14px 16px 16px;border:1px dashed var(--line);border-radius:12px;padding:22px 16px;display:flex;flex-direction:column;gap:4px;align-items:center;text-align:center;color:var(--ink2);font-size:13px}
+.kempty b{font-size:15px;color:var(--ink)}
+@media (min-width:760px){.kctl{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.kgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:8px 16px 4px}
+.kgrp:last-of-type .kgrid{padding-bottom:16px}
+.kgh{margin:0;padding:16px 16px 0;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2)}
+.kt{border:1px solid var(--line);border-radius:12px;padding:12px 12px 2px 14px;background:var(--card);min-width:0;display:flex;flex-direction:column}
+.kt.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
+.kt .kv{font-size:26px;font-weight:800;letter-spacing:-.01em;line-height:1.15;overflow-wrap:anywhere}
+.kt .kd{margin-top:6px;min-height:22px;display:flex;flex-direction:column;align-items:flex-start;gap:3px}
+.kt .kdm{font-size:12px;font-weight:700;color:var(--ink2);line-height:1.2}
+.kt .vu{font-size:13px;font-weight:700;color:var(--ink2);letter-spacing:0}
+.kt .kd .kn{font-size:13px;font-weight:700;color:var(--ink3);min-height:22px;display:flex;align-items:center}
+.kl{border:0;background:transparent;text-align:left;font-size:13px;font-weight:600;color:var(--ink2);min-height:44px;padding:6px 0;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;width:100%;margin-top:auto;line-height:1.25}
+.kl .ks{font-size:12px;font-weight:500;color:var(--ink2);line-height:1.25}
+.kl svg{display:inline-block;vertical-align:-3px;opacity:.75}
+.kl .nw{white-space:nowrap}
+.kl[aria-expanded="true"]{color:var(--acc-ink)}
+.ktip{margin:0 16px 16px;background:var(--acc-soft);color:var(--acc-ink);border-radius:12px;padding:10px 14px;font-size:13px;font-weight:600;line-height:1.4}
+.ktip b{font-weight:800}
+.khov{position:fixed;z-index:50;background:var(--acc-soft);color:var(--acc-ink);border:1px solid var(--line,transparent);border-radius:12px;padding:10px 14px;font-size:13px;font-weight:600;line-height:1.4;box-shadow:0 6px 24px rgba(0,0,0,.18);pointer-events:none}
+.khov b{font-weight:800}
+@media (max-width:599px){.kgrid .kt:last-child:nth-child(odd){grid-column:1/-1}}
+@media (min-width:600px){.kgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (min-width:1000px){.kgrid{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media (max-width:640px){.kt .kv{font-size:23px}}
+@media (max-width:440px){.kgrid{padding:8px 12px 4px;gap:8px}.kgrp:last-of-type .kgrid{padding-bottom:12px}.kgh{padding:14px 12px 0}.kt{padding:12px 8px 2px 12px}.kl{font-size:12.5px}.kl .ks{font-size:11.5px}.kl svg{width:14px;height:14px}}
+.dp.dpr{padding:14px}
+@media (min-width:641px){.dp.dpr{width:min(640px,calc(100vw - 16px));padding:16px 18px}}
+.dp .rgi{font-size:13px;font-weight:700;color:var(--ink2);margin:-2px 2px 10px}.dp .rgi b{color:var(--ink)}
+.dp .rgn{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.dp .rgn>button:not(.rgm){width:44px;height:44px;flex:none;border:1px solid var(--line);background:var(--card);border-radius:12px;font-size:20px;font-weight:800;color:var(--ink);line-height:1}
+.dp .rgn>button:disabled{opacity:.35}
+.dp .rgm{flex:1;min-height:44px;border:1px solid var(--line);background:var(--card);border-radius:12px;font-weight:800;font-size:15px;color:var(--ink);display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.dp .rgps{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+@media (min-width:641px){.dp .rgps.two{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}}
+.dp .rgt{font-weight:800;font-size:14px;text-align:center;margin:2px 0 6px}
+.dp .rgw{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.dp .rgw i{font-style:normal;font-size:11px;font-weight:700;color:var(--ink3);text-align:center;padding:3px 0}
+.dp .rgd{display:grid;grid-template-columns:repeat(7,1fr);row-gap:2px}
+.dp .rgd button,.dp .rgd span{height:44px}
+.dp .rgd button{border:0;background:transparent;border-radius:0;font-size:14px;font-weight:600;color:var(--ink);padding:0}
+@media (hover:hover){.dp .rgd button:not(:disabled):not(.sel):hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}}
+.dp .rgd button.rg{background:var(--acc-soft);color:var(--acc-ink)}
+.dp .rgd button.sel{background:var(--acc);color:var(--on-acc);font-weight:800;border-radius:10px}
+.dp .rgd button.hoy:not(.sel){box-shadow:inset 0 0 0 1.5px var(--ink);border-radius:10px}
+.dp .rgd button:disabled{color:var(--ink3);opacity:.4;cursor:default}
+[hidden]{display:none!important}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);overflow-x:auto}
+.tabs button{border:0;background:transparent;padding:11px 16px;font-weight:800;font-size:14.5px;color:var(--ink2);border-bottom:3px solid transparent;margin-bottom:-1px;white-space:nowrap;min-height:44px}
+.tabs button[aria-selected="true"]{color:var(--acc-ink);border-bottom-color:var(--acc)}
+.tabs button:focus-visible{outline:2px solid var(--acc);outline-offset:-2px;border-radius:8px}
+@media (max-width:440px){.tabs{gap:0}.tabs button{padding:11px 12px;font-size:14px}}
+@media (max-width:380px){.tabs button{padding:11px 8px;font-size:13.5px}}
+@media (max-width:340px){.tabs button{padding:11px 4px;font-size:13px}}
+#v-res,#v-occ,#v-ind,#v-kpi{display:flex;flex-direction:column;gap:14px}
+.sec{display:flex;flex-direction:column;gap:8px}
+.sec>h2{font-size:15px;font-weight:800;margin:6px 0 0;letter-spacing:-.005em}
+.sec>p{margin:-4px 0 0;color:var(--ink2);font-size:13px}
+.tile .cmpr{font-size:11.5px;font-weight:600;color:var(--ink2);margin-top:3px;line-height:1.35}
+.bdp{display:block;font-size:11px;font-weight:600;color:var(--ink2);margin-top:3px}
+.tile .cmp{margin-top:6px;font-size:12px;font-weight:600;color:var(--ink2);display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px}
+.dl{display:inline-flex;gap:3px;align-items:center;font-weight:800;font-size:12px;padding:2px 8px;border-radius:99px;background:color-mix(in srgb,var(--ink) 9%,transparent);color:var(--ink2)}
+.dl.up{background:var(--good-soft);color:var(--good)}.dl.dn{background:var(--bad-soft);color:var(--bad)}
+.tiles.t3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.box{background:var(--card);border-radius:18px;box-shadow:var(--shadow);padding:14px 16px;min-width:0}
+.box h3{margin:0;font-size:14.5px;font-weight:800}
+.box .hs{margin:2px 0 0;color:var(--ink2);font-size:12.5px}
+.leg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;font-weight:600;color:var(--ink2);margin-top:10px;align-items:center}
+.leg span{display:inline-flex;align-items:center;gap:6px}
+.leg i{display:inline-block;width:12px;height:12px;border-radius:3px;flex:none}
+.sw-cu{background:var(--acc)}.sw-gh{background:color-mix(in srgb,var(--ink) 18%,transparent)}
+.sw-pt{background:repeating-linear-gradient(135deg,var(--acc) 0 3px,color-mix(in srgb,var(--acc) 40%,transparent) 3px 6px)}
+.sw-l1{background:var(--l1)}.sw-l2{background:var(--l2)}.sw-l3{background:var(--l3)}
+.sw-fu{background:transparent;border:2px dashed var(--acc)}
+.sw-fr{background:color-mix(in srgb,var(--ink) 11%,transparent)}
+.det{margin-top:10px;min-height:38px;padding:9px 12px;border-radius:12px;background:color-mix(in srgb,var(--ink) 5%,transparent);font-size:13px;font-weight:600;color:var(--ink2)}
+.det b{color:var(--ink)}
+.bwrap{overflow-x:auto;margin-top:12px;padding-bottom:2px}
+.bars{display:flex;gap:4px;min-width:max-content;width:100%}
+.bc{flex:1 0 34px;border:0;background:transparent;padding:4px 2px 6px;border-radius:10px;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0}
+.bc:hover,.bc.on{background:var(--acc-soft)}
+.bc:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.slot{position:relative;display:block;width:100%;height:150px;border-bottom:1px solid var(--line)}
+.slot i{position:absolute;bottom:0;display:block}
+.slot .gh{left:6%;right:6%;background:color-mix(in srgb,var(--ink) 18%,transparent);border-radius:6px 6px 0 0}
+.slot .cu{left:22%;right:22%;background:var(--acc);border-radius:5px 5px 0 0}
+.bc.part .cu{background:repeating-linear-gradient(135deg,var(--acc) 0 3px,color-mix(in srgb,var(--acc) 40%,transparent) 3px 6px)}
+.slot .vl{position:absolute;left:-4px;right:-4px;text-align:center;font-size:11px;font-weight:800;color:var(--ink);white-space:nowrap;pointer-events:none}
+.ml{font-size:11.5px;font-weight:700;color:var(--ink2);text-align:center;line-height:1.1}
+.ml small{display:block;font-size:10px;font-weight:600;color:var(--ink3)}
+.bc.on .ml{color:var(--acc-ink)}
+.dw{display:flex;flex-direction:column;gap:7px;margin-top:12px}
+.dr{display:grid;grid-template-columns:84px minmax(0,1fr) auto;gap:10px;align-items:center}
+.dr .dn{font-size:13px;font-weight:700;color:var(--ink2)}.dr .dt{font-size:12px;color:var(--ink2);text-align:right;white-space:nowrap}.dr .dt b{font-size:13px;color:var(--ink)}
+.dr .tr{height:14px;border-radius:7px;background:color-mix(in srgb,var(--ink) 9%,transparent);overflow:hidden}.dr .fl{display:block;height:100%;border-radius:7px;background:color-mix(in srgb,var(--acc) 55%,transparent)}
+.dr.top .fl{background:var(--acc)}.dr.top .dn{color:var(--ink)}
+@media(max-width:520px){.dr{grid-template-columns:74px minmax(0,1fr) auto;gap:8px}.dr .dt .x{display:none}}
+.dmg{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px;margin-top:12px}
+.dm{border:1px solid var(--line);border-left-width:5px;border-radius:12px;padding:9px 10px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.dm.alta{border-left-color:var(--good)}.dm.media{border-left-color:var(--warn)}.dm.baja{border-left-color:var(--ink2)}
+.dm .mn{font-size:13px;font-weight:800}.dm .mk{font-size:12px;color:var(--ink2)}.dm .mk b{color:var(--ink);font-size:14px}.dm .me{font-size:12px;color:var(--acc-ink);font-weight:700}
+.tag.al{background:var(--good-soft);color:var(--good)}.tag.ba{background:color-mix(in srgb,var(--ink) 9%,transparent);color:var(--ink2)}
+.dm .tag{align-self:flex-start}
+.dm.fuera{opacity:.6}
+.dtl{display:flex;flex-direction:column;gap:6px;margin-top:12px}.dtl p{margin:0;font-size:13px;color:var(--ink2)}.dtl p b{color:var(--ink)}
+.cal{display:grid;grid-template-columns:repeat(auto-fill,minmax(214px,1fr));gap:18px 22px;margin-top:14px}
+.mb{min-width:0}.mbh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+.mbh .cm{font-size:13px;font-weight:800;color:var(--ink)}.mbh .cp{font-size:12.5px;font-weight:800;color:var(--ink2)}
+.wd{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-bottom:4px}.wd span{font-size:10.5px;font-weight:700;color:var(--ink3,var(--ink2));text-align:center;text-transform:uppercase}
+.crow{display:grid;grid-template-columns:78px minmax(0,1fr) 46px;gap:8px;align-items:center}
+.crow .cm{font-size:12.5px;font-weight:700;color:var(--ink2);white-space:nowrap}
+.crow .cp{font-size:12.5px;font-weight:800;text-align:right}
+.cells{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.ce{aspect-ratio:1;border:0;padding:0;border-radius:4px;background:color-mix(in srgb,var(--ink) 11%,transparent);min-width:0}
+.ce.s0{background:var(--acc)}.ce.s1{background:var(--l1)}.ce.s2{background:var(--l2)}.ce.s3{background:var(--l3)}
+.ce.fu{background:transparent;border:2px dashed var(--acc)}
+.ce.lo{position:relative;background:linear-gradient(135deg,color-mix(in srgb,var(--bad) 38%,transparent),color-mix(in srgb,var(--bad) 14%,transparent))}
+.ce.lo::after{content:"×";position:absolute;inset:0;display:grid;place-items:center;font-size:15px;font-weight:800;line-height:1;color:var(--bad);pointer-events:none}
+.ce.ec{--c:var(--acc);background:repeating-linear-gradient(135deg,var(--c) 0 4px,color-mix(in srgb,var(--c) 45%,transparent) 4px 8px)}
+.ce.ec.f1{--c:var(--l1)}.ce.ec.f2{--c:var(--l2)}.ce.ec.f3{--c:var(--l3)}
+.sw-ec{background:repeating-linear-gradient(135deg,var(--acc) 0 3px,color-mix(in srgb,var(--acc) 45%,transparent) 3px 6px)}
+.ce.xc{opacity:.4}
+.sw-lo{position:relative;background:linear-gradient(135deg,color-mix(in srgb,var(--bad) 38%,transparent),color-mix(in srgb,var(--bad) 14%,transparent))}
+.sw-lo::after{content:"×";position:absolute;inset:0;display:grid;place-items:center;font-size:11px;font-weight:800;line-height:1;color:var(--bad)}
+.leg b{color:var(--ink)}
+.mb .nt{font-size:10.5px;font-weight:700;color:var(--ink2);background:color-mix(in srgb,var(--ink) 8%,transparent);border-radius:99px;padding:1px 7px;margin-left:6px;white-space:nowrap;align-self:center}
+.mb.nc .cm,.mb.nc .cp{opacity:.65}
+.mbh .nt{margin-right:auto}.mbh .cm{white-space:nowrap}
+.cnote{margin:8px 0 0;font-size:12px;color:var(--ink2)}
+.ce.fu.f1{border-color:var(--l1);background:color-mix(in srgb,var(--l1) 30%,transparent)}.ce.fu.f2{border-color:var(--l2);background:color-mix(in srgb,var(--l2) 30%,transparent)}.ce.fu.f3{border-color:var(--l3);background:color-mix(in srgb,var(--l3) 30%,transparent)}
+.ce.na{background:transparent;border:1px dotted var(--line);cursor:default}
+.ce.no{visibility:hidden}
+.ce.hoy{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ink)}
+.ce.sel{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--acc-ink)}
+.ce:focus-visible{outline:2px solid var(--acc-ink);outline-offset:1px}
+.mtab{width:100%;border-collapse:collapse;min-width:0}
+.mtab th{position:static;background:transparent;color:var(--ink2);font-size:12px;border-bottom:1px solid var(--line);padding:8px 6px;text-align:right}
+.mtab th.l,.mtab td.l{text-align:left}
+.mtab td{white-space:normal;padding:10px 6px}
+.mtab td small{display:block;color:var(--ink2);font-size:12px;font-weight:500}
+.mtab tr.me td{background:var(--acc-soft)}
+.mtab .big{font-size:17px;font-weight:800}
+.tscroll{overflow-x:auto}
+.hist{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.hrow{display:grid;grid-template-columns:104px minmax(0,1fr) 92px;gap:10px;align-items:center;font-size:13px;font-weight:600}
+.hrow .hb{height:16px;border-radius:5px;background:color-mix(in srgb,var(--ink) 7%,transparent);overflow:hidden}
+.hrow .hb i{display:block;height:100%;background:var(--acc);border-radius:5px}
+.hrow .hv{text-align:right;font-weight:800}
+.basesel{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.basesel>span{font-size:12.5px;font-weight:700;color:var(--ink2)}
+@media (max-width:1100px){.tiles.t3{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:760px){
+  .bars{gap:2px}.bc{flex:1 0 24px;padding-inline:0}.slot .vl{font-size:10.5px;left:-6px;right:-6px}.ml{font-size:11px}
+  .tiles.t3{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cal{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px 14px}
+  .hrow{grid-template-columns:86px minmax(0,1fr) 74px;gap:8px;font-size:12.5px}
+}
+
+/* ===== selector de fechas tipo calendario ===== */
+.panel .fg{display:flex;flex-direction:column;gap:3px;font-size:12px;font-weight:700;color:var(--ink2)}
+.dpb{padding:8px 12px 8px 36px;border:1px solid var(--line);border-radius:10px;min-height:40px;min-width:150px;text-align:left;font-weight:700;font-size:13.5px;color:var(--ink);background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%238792a8' stroke-width='1.7'%3E%3Crect x='1.5' y='2.5' width='13' height='12' rx='2.5'/%3E%3Cpath d='M1.5 6.5h13M5 1v3M11 1v3'/%3E%3C/svg%3E") no-repeat 11px center}
+.dpb:hover,.dpb.open{border-color:var(--acc)}
+.dpb:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.dp{position:fixed;z-index:60;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:16px;box-shadow:0 14px 36px rgba(10,34,51,.22);padding:14px;width:300px;display:none;font-size:13px}
+.dp.show{display:block}
+.dp .dph{font-size:11.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--ink2);margin:0 0 8px 2px}
+.dp .yh{display:flex;align-items:center;justify-content:space-between;margin:0 0 10px}
+.dp .yh b{font-size:16px;font-weight:800}
+.dp .yh button{width:44px;height:44px;border:1px solid var(--line);background:var(--card);border-radius:12px;font-size:20px;font-weight:800;color:var(--ink);line-height:1}
+.dp .yh button:disabled{opacity:.35}
+.dp .mos.m4{grid-template-columns:repeat(4,1fr);gap:6px}
+.dp .mos.m4 button{min-height:44px;font-size:13.5px;border-radius:10px;position:relative}
+.dp .mos.m4 button.rg{background:var(--acc-soft);color:var(--acc-ink);border-radius:0}
+.dp .mos.m4 button.ed{background:var(--acc);color:var(--on-acc);font-weight:800;border-radius:10px}
+.dp .mos.m4 button.hoy{box-shadow:inset 0 0 0 1.5px var(--ink)}
+.dp .mt{margin-top:12px}.dp .mt span{font-weight:600;color:var(--ink2)}
+.dp .dpt{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 0 12px}
+.dp .dpt button{display:flex;flex-direction:column;align-items:flex-start;gap:1px;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:8px 12px;min-height:52px;text-align:left;color:var(--ink2);font-size:11.5px;font-weight:700}
+.dp .dpt button b{font-size:14px;color:var(--ink);font-weight:800}
+.dp .dpt button.on{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc);background:var(--acc-soft)}
+.dp .dpt button.on span{color:var(--acc-ink)}
+.dp .dpok{display:none;width:100%;margin-top:12px;min-height:48px;border:0;border-radius:12px;background:var(--acc);color:var(--on-acc);font-weight:800;font-size:15px}
+.dpbk{display:none}
+.dp .yrs{display:flex;gap:6px;margin-bottom:10px}
+.dp .yrs button{flex:1;border:1px solid var(--line);background:var(--card);border-radius:9px;padding:7px 0;font-weight:800;color:var(--ink2);min-height:36px}
+.dp .yrs button.on{background:var(--acc);border-color:var(--acc);color:var(--on-acc)}
+.dp .mos{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin-bottom:12px}
+.dp .mos button{position:relative}.dp .mos button::after{content:"";position:absolute;left:0;right:0;top:-3px;bottom:-3px}
+.dp .mos button{border:0;background:color-mix(in srgb,var(--ink) 7%,transparent);border-radius:8px;padding:7px 0;font-size:12px;font-weight:700;color:var(--ink);min-height:34px}
+.dp .mos button.on{background:var(--acc-soft);color:var(--acc-ink);font-weight:800}
+.dp .mos button:disabled,.dp .dg2 button:disabled{color:var(--ink3);opacity:.45;background:transparent;cursor:default}
+.dp .mt{font-weight:800;margin:0 0 6px 2px;font-size:14px}
+.dp .dg2{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.dp .dg2 .w{font-size:11px;font-weight:700;color:var(--ink3);text-align:center;padding:2px 0}
+.dp .dg2 button{border:0;background:transparent;border-radius:8px;height:36px;font-size:13px;font-weight:600;color:var(--ink)}
+.dp .dg2 button:not(:disabled):hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}
+.dp .dg2 button.rg{background:var(--acc-soft);border-radius:0}
+.dp .dg2 button.sel{background:var(--acc);color:var(--on-acc);border-radius:8px;font-weight:800}
+.dp .dg2 button.hoy{box-shadow:inset 0 0 0 1.5px var(--ink)}
+.dp button:focus-visible{outline:2px solid var(--acc-ink);outline-offset:1px}
+.dp .ft{display:flex;justify-content:space-between;margin-top:10px;border-top:1px solid var(--line2);padding-top:9px}
+.dp .ft button{border:0;background:none;color:var(--acc-ink);font-weight:800;font-size:12.5px;padding:6px 2px;min-height:32px}
+.ce.out{opacity:.28}
+@media (max-width:640px){.dpbk.show{display:block;position:fixed;inset:0;z-index:59;background:rgba(10,34,51,.42)}.dp{left:max(8px,env(safe-area-inset-left,0px))!important;right:max(8px,env(safe-area-inset-right,0px));width:auto;top:auto!important;bottom:max(8px,env(safe-area-inset-bottom,0px));padding:14px 14px 16px;max-height:calc(100dvh - 24px);overflow:auto}.dp .dpok{display:block}.dp .mos.m4 button{min-height:48px}.dpb{min-height:48px}.dpb{min-width:0;width:100%}.panel .fg{flex:1 1 140px}}
+
+/* ===== ocupación por mes: lista y líneas ===== */
+.lrows{display:flex;flex-direction:column;gap:2px;margin-top:12px}
+.lr{display:grid;grid-template-columns:86px minmax(0,1fr) 116px;gap:12px;align-items:center;border:0;background:transparent;border-radius:12px;padding:8px 8px;text-align:left;width:100%}
+.lr:hover,.lr.on{background:var(--acc-soft)}
+.lr:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.lr .lm{font-weight:700;font-size:13px}
+.lr .lm small{display:block;font-size:11px;color:var(--ink3);font-weight:600}
+.lr .lb{display:flex;flex-direction:column;gap:3px;border-left:1px solid var(--line);padding-block:1px}
+.lr .lb i{display:block;height:12px;border-radius:0 5px 5px 0;min-width:2px}
+.lr .lcu{background:var(--acc)}
+.lr.part .lcu{background:repeating-linear-gradient(135deg,var(--acc) 0 3px,color-mix(in srgb,var(--acc) 40%,transparent) 3px 6px)}
+.lr .lb .lgh{height:6px;border-radius:0 3px 3px 0;background:color-mix(in srgb,var(--ink) 24%,transparent)}
+.lr .lv{display:flex;flex-direction:column;align-items:flex-end;gap:2px;font-size:11.5px}
+.lr .lv b{font-size:15px;font-weight:800}
+.lr .lv .dl{font-size:11px;padding:1px 7px}
+.occsvg{display:block;max-width:100%;margin-top:6px;overflow:visible}
+.occsvg .gl{stroke:var(--line2);stroke-width:1}.occsvg .gl.base{stroke:var(--line)}
+.occsvg .ax{font:600 11px var(--font);fill:var(--ink3)}
+.occsvg .xl{font:700 11.5px var(--font);fill:var(--ink2)}.occsvg .xy{font:600 10px var(--font);fill:var(--ink3)}
+.occsvg .ln{fill:none;stroke:var(--acc);stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round}
+.occsvg .lp{fill:none;stroke:var(--ink3);stroke-width:2;stroke-dasharray:5 4;stroke-linecap:round}
+.occsvg .pv{fill:var(--ink3)}
+.occsvg .dt{fill:var(--acc);stroke:var(--card);stroke-width:2}
+.occsvg .dt.part{fill:var(--card);stroke:var(--acc);stroke-width:2.6}
+.occsvg .gd{stroke:var(--acc);stroke-width:1.5;stroke-dasharray:2 3;opacity:.7}
+.occsvg .vt{font:800 11.5px var(--font);fill:var(--ink);text-anchor:middle;paint-order:stroke;stroke:var(--card);stroke-width:3px;stroke-linejoin:round}
+.occsvg .hit{fill:transparent;cursor:pointer}
+.occsvg .hit:hover{fill:color-mix(in srgb,var(--acc) 7%,transparent)}
+.occsvg .hit:focus-visible{outline:2px solid var(--acc);fill:color-mix(in srgb,var(--acc) 9%,transparent)}
+.sw-ln{height:3px!important;border-radius:2px;background:var(--acc);align-self:center}
+.sw-ls{height:0!important;border-top:2px dashed var(--ink3);background:none;align-self:center}
+.sw-ho{border-radius:50%!important;border:2.5px solid var(--acc);background:var(--card)}
+@media (max-width:760px){.lr{grid-template-columns:64px minmax(0,1fr) 98px;gap:8px;padding:8px 4px}.lr .lm{font-size:12.5px}}
+#occchart{position:relative}
+.ttip{position:absolute;z-index:5;pointer-events:none;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 28px rgba(10,34,51,.2);padding:10px 12px;min-width:160px;display:flex;flex-direction:column;align-items:flex-start;gap:2px;font-size:12px}
+.ttip[hidden]{display:none}
+.ttip b{font-size:13px;font-weight:800}
+.ttip .tv{font-size:22px;font-weight:800;line-height:1.1}
+.ttip .ts{color:var(--ink2);font-weight:600}
+.ttip .dl{margin-top:4px}
+.ttip .tch{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.ttip .tch .dl{margin-top:0}
+.lr .lv .nd{font-weight:700;color:var(--ink2);font-size:11.5px}
+
+/* ===== noches perdidas entre estadías ===== */
+.grows{display:flex;flex-direction:column;gap:2px;margin-top:10px}
+.grow{display:grid;grid-template-columns:64px minmax(0,1fr) 36px;gap:10px;align-items:center;width:100%;border:0;background:transparent;border-radius:10px;padding:6px 8px;min-height:44px;text-align:left}
+.grow:hover{background:color-mix(in srgb,var(--acc) 6%,var(--card))}
+.grow.on{background:var(--acc-soft)}
+.grow:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+.grow .gl{font-size:12.5px;font-weight:700;color:var(--ink2)}
+.grow .gb{display:flex;height:16px;background:color-mix(in srgb,var(--ink) 7%,transparent);border-radius:5px;overflow:hidden}
+.grow .gb i{display:block;height:100%;box-sizing:border-box}
+.grow .gb i+i{border-left:2px solid var(--card)}
+.grow .gv{font-size:14px;font-weight:800;text-align:right}
+.g1,.sw-g1{background:color-mix(in srgb,var(--bad) 45%,var(--card))}
+.g2,.sw-g2{background:var(--bad)}
+.leg b{color:var(--ink)}
+.seg button.z{opacity:.55}
+#hseg{border-radius:99px}
+@media (max-width:760px){#hseg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;border-radius:16px}#hseg button{padding:7px 2px;font-size:12.5px;white-space:nowrap}}
+#hmseg{border-radius:99px}
+#hmseg .st{min-width:44px;padding:7px 8px;font-size:18px;line-height:1}
+#hmseg .st:disabled{opacity:.35}
+#hmseg .mlb{min-width:92px;text-align:center;display:inline-flex;align-items:center;justify-content:center;gap:5px}
+#hmseg .mlb .cv{margin:0;opacity:.8}
+@media (max-width:760px){#hmseg{display:grid;grid-template-columns:minmax(0,1.1fr) 52px minmax(0,1.5fr) 52px;width:100%;border-radius:16px}#hmseg button{padding:7px 2px;font-size:12.5px;white-space:nowrap}#hmseg .st{min-width:0;font-size:18px}#hmseg .mlb{min-width:0}}
+.seg .nn{font-size:11px;font-weight:700;opacity:.65;margin-left:2px}
+.seg button[aria-pressed="true"] .nn{opacity:.85}
+
+/* ===== celular: calendario plegable, demanda compacta, atajos ===== */
+.jump{display:none}
+.cal.ph{grid-template-columns:1fr;gap:8px;margin-top:12px}
+.mb.pm{border:1px solid var(--line);border-radius:14px;padding:0 12px;background:var(--card)}
+.mbt{display:flex;align-items:center;gap:10px;width:100%;border:0;background:transparent;padding:8px 0;min-height:48px;text-align:left;color:var(--ink);font:inherit}
+.mbt:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:10px}
+.mbt .chev{margin-right:0;flex:none}
+.mbt[aria-expanded="true"] .chev{background:var(--acc);color:var(--on-acc)}
+.mbt .cm{flex:none;width:78px;font-size:14px;font-weight:800}
+.mbt .mbar{flex:1;min-width:0;height:8px;border-radius:4px;background:color-mix(in srgb,var(--ink) 10%,transparent);overflow:hidden}
+.mbt .mbar i{display:block;height:100%;background:var(--acc);border-radius:4px}
+.mbt .cp{flex:none;width:48px;text-align:right;font-size:13.5px;font-weight:800}
+.mbody{padding:2px 0 12px}
+.cdet{margin-top:10px}
+.calbar{display:flex;gap:14px;margin-top:10px}
+@media (max-width:560px){
+  .jump{display:flex;gap:8px;overflow-x:auto;padding:2px 0 12px;scrollbar-width:none}
+  .jump::-webkit-scrollbar{display:none}
+  .jump button{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 14px;min-height:40px;font-size:13px;font-weight:700}
+  .jump button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+  .dmg{grid-template-columns:1fr;gap:6px}
+  .dm{flex-direction:row;align-items:center;gap:10px;padding:8px 12px}
+  .dm .mn{flex:none;width:32px}
+  .dm .tag{flex:none;align-self:center;width:58px;justify-content:center;text-align:center}
+  .dm .mk{flex:1;white-space:nowrap}
+  .dm .me{flex:none;white-space:nowrap}
+  .box[id]{scroll-margin-top:12px}
+}
+
+@media(max-width:359px){.dm{gap:6px;padding:8px 10px}.dm .tag{width:50px}.dm .mk{white-space:normal;min-width:0}.dm .me{white-space:normal;text-align:right}}
+/* ===== RevPAR por mes: línea con movimiento ===== */
+#revchart{position:relative}
+#revchart svg{touch-action:pan-y}
+.occsvg .ar{stroke:none}
+.occsvg .hit:focus{outline:none}
+@keyframes lnDraw{to{stroke-dashoffset:0}}
+@keyframes ftIn{from{opacity:0}to{opacity:1}}
+@keyframes ptPop{from{opacity:0;transform:scale(.2)}to{opacity:1;transform:scale(1)}}
+.occsvg.an .ln{stroke-dasharray:1;stroke-dashoffset:1;animation:lnDraw 1.1s cubic-bezier(.3,.7,.2,1) .1s forwards}
+.occsvg.an .ar{animation:ftIn .9s ease .8s backwards}
+.occsvg.an .lp,.occsvg.an .pv{animation:ftIn .7s ease .3s backwards}
+.occsvg.an .dt:not(.hvd){transform-box:fill-box;transform-origin:center;animation:ptPop .35s cubic-bezier(.3,1.5,.5,1) calc(.15s + var(--i,0)*.06s) backwards}
+.occsvg .dt{transition:r .15s}
+@media (prefers-reduced-motion:reduce){.occsvg.an .ln{stroke-dasharray:none;stroke-dashoffset:0;animation:none}.occsvg.an .ar,.occsvg.an .lp,.occsvg.an .pv,.occsvg.an .dt{animation:none}.occsvg .dt{transition:none}}
+
+/* Encabezado: atrás · logo · «Panel de …» · estado de los datos (igual que Ingresos, Gastos, Resultados y Hotelería) */
+.head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:4px}
+.head .who{display:flex;align-items:center;gap:10px;min-width:0}
+.head .backbtn{width:44px;height:44px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);display:grid;place-items:center;text-decoration:none;box-shadow:0 2px 6px -3px rgba(10,34,51,.28);flex:0 0 auto}
+.head .logo{width:40px;height:40px;border-radius:50%;object-fit:cover;display:block;flex:0 0 auto}
+.head .ttl{min-width:0}
+.head .ttl b{display:block;font-size:15px;font-weight:800;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.head .ttl span{display:block;font-size:12px;color:var(--ink2);font-weight:600;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.head .sync{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:700;padding:8px 12px;border-radius:99px;min-height:40px;max-width:58%;text-align:left;line-height:1.2;color:var(--ink2);background:color-mix(in srgb,var(--ink2) 14%,transparent)}
+.head .sync i{width:8px;height:8px;border-radius:50%;background:currentColor;flex:0 0 auto}
+.head .sync .meta{display:block;font-weight:600;font-size:10.5px;opacity:.85;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.head .sync>span{min-width:0}
+.head .sync.ok{color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent)}
+.head .sync.stale{color:var(--pendiente);background:color-mix(in srgb,var(--pendiente) 15%,transparent)}
+.head .sync.off{color:var(--ink2);background:color-mix(in srgb,var(--ink2) 14%,transparent)}
+@media (min-width:760px){.head{padding-bottom:8px}}
+/* Pantalla vacía (todavía no hay reservas en este aparato) */
+.vacio{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px 18px;text-align:left;display:grid;gap:8px}
+.vacio h2{margin:0;font-size:18px;font-weight:800}
+.vacio p{margin:0;color:var(--ink2);font-size:14px}
+.vacio a.go{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 20px;border-radius:99px;background:var(--acc);color:var(--on-acc);font-weight:800;text-decoration:none;margin-top:6px;justify-self:start}
+.aviso{background:var(--warn-soft);color:var(--warn);border-radius:12px;padding:10px 12px;font-size:13px;font-weight:600}
+.aviso a{color:inherit;font-weight:800}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <div class="who"><a class="backbtn" href="../dashboard/" aria-label="Volver al dashboard"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 6l-6 6 6 6" stroke-linecap="round" stroke-linejoin="round"/></svg></a><img class="logo" src="../Cima-Blanca-logo.png" alt="Cima Blanca"><div class="ttl"><b>Cima Blanca</b><span>Panel de KPI</span></div></div>
+    <div class="sync off" id="syncPill" aria-live="polite"><i></i><span><span id="syncTxt">Leyendo…</span><span class="meta" id="syncMeta"></span></span></div>
+  </div>
+  <div id="vacio" class="vacio" hidden></div>
+  <div id="avisos" style="display:grid;gap:8px"></div>
+  <div id="kpiApp" style="display:flex;flex-direction:column;gap:14px">
+  <div class="tabs" id="tabs" role="tablist" aria-label="Vistas"><button type="button" role="tab" data-t="res" aria-selected="true">Reservas</button><button type="button" role="tab" data-t="occ" aria-selected="false">Ocupación</button><button type="button" role="tab" data-t="ind" aria-selected="false">Indicadores</button><button type="button" role="tab" data-t="kpi" aria-selected="false">KPI</button></div>
+
+  <div class="filt" id="filt" role="group" aria-label="Período"></div>
+  <div id="panel" hidden></div>
+  <div class="rango" id="rango"></div>
+
+  <div id="v-occ" hidden></div>
+  <div id="v-ind" hidden></div>
+  <div id="v-kpi" hidden></div>
+  <div id="v-res" hidden>
+  <div class="tiles" id="tiles"></div>
+
+  <div class="tools">
+    <div class="search"><input type="search" id="q" placeholder="Buscar huésped o código" aria-label="Buscar huésped o código" autocomplete="off"></div>
+    <div><button class="link" id="exp" type="button">Abrir todos los meses</button><button class="link" id="col" type="button">Cerrar todos</button></div>
+  </div>
+
+  <div id="out"></div>
+
+  <details class="how">
+    <summary>Cómo se calcula cada columna</summary>
+    <ul>
+      <li><b>Fecha de reserva:</b> el día en que el huésped hizo la reserva.</li>
+      <li><b>Ventana de reserva:</b> los días entre la fecha de reserva y la llegada. «Mismo día» significa que reservó el día que llegó.</li>
+      <li><b>Pagó el huésped:</b> el bruto de la reserva, antes de la comisión de Airbnb, con la limpieza incluida.</li>
+      <li><b>Pago neto al Anf.:</b> lo que Airbnb te paga después de su comisión. En reservas directas es lo que cobraste.</li>
+      <li><b>Limpieza cobrada:</b> el fee de limpieza que pagó el huésped en esa reserva. Sale en rojo si fue menor al costo real que tienes en Parámetros.</li>
+      <li><b>ADR PriceLabs:</b> (pagó el huésped − limpieza cobrada) ÷ noches.</li>
+      <li><b>ADR AirDNA:</b> (pago neto al anfitrión + extras de Resoluciones) ÷ noches.</li>
+      <li><b>ADR ajustado:</b> (pago neto al anfitrión − costo real de limpieza) ÷ noches. Es el tuyo.</li>
+      <li><b>Anuncio:</b> el maestro asigna el título «Cumbre Blanca Piscina Gigante BBQ &amp; Fogata» al anuncio de 8 pax. Aquí se cuenta como anuncio de 4 pax (nombre interno «Back Up 01»). Las reservas directas conservan el anuncio que tienen en el maestro.</li>
+      <li><b>Mes de llegada:</b> cada reserva cuenta entera en el mes en que llega el huésped. Las tarjetas de Hotelería reparten las noches por el día en que se duerme, así que un mes puede diferir en pocas noches cuando una estadía cruza al mes siguiente.</li>
+      <li><b>Subtotal del mes:</b> suma las reservas y calcula cada ADR sobre las noches que cuentan. Las reservas por llegar se ven en gris y no suman.</li>
+      <li><b>En curso:</b> la estadía ya empezó y todavía no termina. En este detalle suma completa. En Ocupación sus noches se cuentan a medida que pasan, hasta ayer.</li>
+      <li><b>Canceladas:</b> solo cuentan las noches que el huésped durmió. Lo que Airbnb pagó por las libres es cobro por cancelación y no entra al ADR.</li>
+    </ul>
+  </details>
+  </div>
+  <div class="foot" id="foot"></div>
+  </div>
+</div>
+<script>
+/* ===== KPI · traductor de datos reales =====
+   Convierte lo que la app ya guarda en este aparato (maestro de Ingresos, Cancelaciones, Parámetros, Gastos, catálogo de anuncios)
+   en las listas que usa esta pantalla. No guarda nada ni cambia ningún dato de otros módulos. */
+function kpiLd(k){try{return JSON.parse(localStorage.getItem(k)||"null");}catch(e){return null;}}
+function kpiIso(d){d=d||new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+function kpiAdd(s,n){var p=s.split("-"),d=new Date(Date.UTC(+p[0],+p[1]-1,+p[2]+n));return d.getUTCFullYear()+"-"+String(d.getUTCMonth()+1).padStart(2,"0")+"-"+String(d.getUTCDate()).padStart(2,"0");}
+/* costo real de limpieza por fecha (Parámetros): bases con fecha de inicio + excepciones; misma regla que Hotelería */
+function kpiLimEn(LIMP,d){
+  if(!LIMP||!LIMP.b||!LIMP.b.length)return null;
+  var v=null,i;for(i=0;i<LIMP.b.length;i++)if(LIMP.b[i][0]<=d)v=LIMP.b[i][1];
+  if(v==null)v=LIMP.b[0][1];
+  var x=LIMP.x||[];for(i=0;i<x.length;i++)if(d>=x[i][0]&&(!x[i][1]||d<=x[i][1]))v=x[i][2];
+  return v;}
+/* «Nombre A.»: primer nombre y la inicial del último apellido */
+function kpiNombre(h){var t=String(h||"").trim().split(/\s+/);if(!t[0])return "—";return t.length>1?t[0]+" "+t[t.length-1].charAt(0)+".":t[0];}
+function kpiR4(v){return Math.round(v*1e4)/1e4;}
+/* o = {M:maestro, canc:lista|null, cbk:CBK|null, limp:{b,x}|null, alias:fn(texto)→'LST-0X_N pax'|null, gBase:[], gOps:[]}  →  {DATA, ADC, ADX, GXR, MINF, sinLimp, sinAnuncio} */
+function kpiArmar(o){
+  var RES=(o.M&&o.M.reservas)||[],ADI=(o.M&&o.M.ingresos_adicionales)||[];
+  var CK={ok:false,by:{}};try{if(o.cbk)CK=o.cbk.mapa(RES,o.canc||undefined)||CK;}catch(e){}
+  /* extras que cobra el Centro de resoluciones por reserva (suman al «ADR AirDNA») */
+  var CR={};ADI.forEach(function(a){if(a.medio_cobro==="CENTRO DE RESOLUCIONES"&&a.codigo_confirmacion&&!/xtensi/i.test((a.concepto||"")+(a.item||"")))CR[a.codigo_confirmacion]=(CR[a.codigo_confirmacion]||0)+(+a.monto||0);});
+  var LIMP=o.limp||null,sinLimp=!(LIMP&&LIMP.b&&LIMP.b.length),sinAnuncio=0,DATA=[];
+  RES.forEach(function(r){
+    var ns=+r.noches||0;if(!ns||!r.fecha_inicio)return;
+    var bruR=+r.ingresos_brutos||(+r.monto||0),neto=+r.monto||0,lp=(r.origen==="Airbnb"&&bruR>0)?(+r.tarifa_limpieza||0):0;
+    var lim=kpiLimEn(LIMP,r.fecha_inicio),ex=CR[r.codigo_confirmacion]||0,kx=CK.by[r.codigo_confirmacion];
+    var a=o.alias?(o.alias(r.anuncio)||o.alias(r.listing)):null,l=a?+/^LST-0(\d)/.exec(a)[1]:0;
+    if(!l)sinAnuncio++;
+    DATA.push({c:r.codigo_confirmacion,g:kpiNombre(r.huesped),d:r.origen==="Reserva directa"?1:0,l:l,ci:r.fecha_inicio,co:r.fecha_finalizacion,n:ns,nc:kx?kx.nc:ns,fr:r.fecha_reserva||"",
+      pag:bruR,neto:neto,lp:lp,lim:lim==null?0:lim,ex:ex,pl:kpiR4((bruR-lp)/ns),ad:kpiR4((neto+ex)/ns),aj:lim==null?null:kpiR4((neto-lim)/ns),x:kx?1:0});
+  });
+  DATA.sort(function(p,q){return p.ci<q.ci?-1:p.ci>q.ci?1:(p.c<q.c?-1:1);});
+  /* adicionales: cada cobro extra queda ligado a su reserva; «SIN PAGO» no es ingreso */
+  var ADC=[],ADX={};
+  ADI.forEach(function(a){
+    if(a.medio_cobro==="SIN PAGO"||!a.codigo_confirmacion||/xtensi/i.test((a.concepto||"")+(a.item||"")))return;
+    var c=a.concepto||"Otros",k=ADC.indexOf(c);if(k<0){ADC.push(c);k=ADC.length-1;}
+    (ADX[a.codigo_confirmacion]=ADX[a.codigo_confirmacion]||[]).push([k,+a.monto||0]);
+  });
+  /* gastos: todo lo que cuenta como gasto del negocio (cuenta distinta de «No», sin anular; el capital de la hipoteca es «No»). Fecha efectiva: la del registro, o el día 1 de su mes si cae en otro mes */
+  var m=new Map();
+  (o.gBase||[]).forEach(function(e){m.set(e.id,Object.assign({},e));});
+  (o.gOps||[]).forEach(function(p){
+    if(p.k==="add"&&p.e)m.set(p.e.id,Object.assign({},p.e));
+    else if(p.k==="edit"&&m.has(p.id))m.set(p.id,Object.assign({},m.get(p.id),p.ch));
+    else if(p.k==="del")m.delete(p.id);});
+  var GXR=[];
+  m.forEach(function(e){
+    if(e.cuenta==="No"||e.anulado===true||/^s[ií]$/i.test(String(e.anulado||"")))return;
+    var v=+e.monto;if(!isFinite(v))return;
+    var f=String(e.fecha||"").slice(0,10),mes=String(e.mes||"").slice(0,7),d=(f&&(!mes||f.slice(0,7)===mes))?f:(mes?mes+"-01":f);
+    if(!d)return;GXR.push([d,v,e.concepto==="Limpieza de estadía"?1:0]);});
+  GXR.sort(function(p,q){return p[0]<q[0]?-1:p[0]>q[0]?1:0;});
+  var MINF=DATA.length?DATA.reduce(function(s,r){return r.ci<s?r.ci:s;},DATA[0].ci):null;
+  return {DATA:DATA,ADC:ADC,ADX:ADX,GXR:GXR,MINF:MINF,sinLimp:sinLimp,sinAnuncio:sinAnuncio};
+}
+
+
+/* ===== arranque: lee lo que la app ya guarda en este aparato y arma las listas de la pantalla ===== */
+var PARAM_URL="https://script.google.com/macros/s/AKfycbxJX9a0T36KJWdDB4sGZ0FAGufRCTRwQgxmUwGQqZAlXu5754Jh2ghxv6nU8wkMmqV8xw/exec";
+var DATA=[],ADC=[],ADX={},GXR=[],MINF="",TODAY=kpiIso(),CUT=kpiAdd(TODAY,-1),SIN_GAS=false,KPI_PIE="",ADIC_AL="",GX_AL="";
+function $k(i){return document.getElementById(i);}
+function kpiFechaHora(t){var d=new Date(t);if(isNaN(d))return null;var M=["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+  return {iso:kpiIso(d),dia:d.getDate()+" "+M[d.getMonth()],larga:d.getDate()+" "+M[d.getMonth()]+" "+d.getFullYear(),hora:String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"),edad:Date.now()-d.getTime()};}
+/* costo real de limpieza (Parámetros): misma copia guardada que usa Hotelería (cb_hot_limp_v1) */
+function kpiAplicarLimp(j){
+  var p=j&&j.ok&&j.parametros&&j.parametros.costo_limpieza;if(!p||!p.bases||!p.bases.length)return false;
+  function nv(x){var n=Number(String(x).replace(",","."));return isFinite(n)&&x!==""&&x!=null?n:null;}
+  var b=p.bases.map(function(z){return [String(z.desde||"").slice(0,10),nv(z.valor)];}).filter(function(z){return z[0]&&z[1]!=null;}).sort(function(a,c){return a[0]<c[0]?-1:a[0]>c[0]?1:0;});
+  var x=(p.excepciones||[]).map(function(z){return [String(z.desde||"").slice(0,10),z.hasta?String(z.hasta).slice(0,10):"",nv(z.valor)];}).filter(function(z){return z[0]&&z[2]!=null;});
+  if(!b.length)return false;
+  var prev=kpiLd("cb_hot_limp_v1"),igual=!!prev&&JSON.stringify([prev.b,prev.x])===JSON.stringify([b,x]);
+  try{localStorage.setItem("cb_hot_limp_v1",JSON.stringify({b:b,x:x,t:Date.now()}));}catch(e){}
+  return !igual;}
+function kpiPedirLimp(cb){
+  var k=null;try{k=localStorage.getItem("cimablanca_clave");}catch(e){}
+  if(!k||typeof fetch!=="function"){cb(false);return;}
+  fetch(PARAM_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({clave:k,accion:"listar"})})
+    .then(function(r){return r.json();}).then(function(j){cb(kpiAplicarLimp(j));}).catch(function(){cb(false);});}
+function kpiVacio(t,p,irA,txt){
+  $k("kpiApp").hidden=true;var v=$k("vacio");v.hidden=false;
+  v.innerHTML='<h2>'+t+'</h2><p>'+p+'</p>'+(irA?'<a class="go" href="'+irA+'">'+txt+'</a>':'');
+  var s=$k("syncPill");s.className="sync off";$k("syncTxt").textContent="Sin datos";$k("syncMeta").textContent="";}
+function kpiArrancar(){
+  var Mx=kpiLd("cimablanca_ing_maestro"),M=Mx&&(Mx.data||Mx);
+  if(!(M&&M.reservas&&M.reservas.length)){kpiVacio("Todavía no hay reservas en este aparato","Abre Ingresos una vez con conexión: allí se leen las reservas y los extras que usa esta pantalla.","../ingresos/","Ir a Ingresos");return;}
+  var LIMP=kpiLd("cb_hot_limp_v1");
+  if(!(LIMP&&LIMP.b&&LIMP.b.length)){
+    kpiVacio("Falta el costo de limpieza","Buscando el costo de limpieza en Parámetros…","","");
+    kpiPedirLimp(function(){var L2=kpiLd("cb_hot_limp_v1");if(L2&&L2.b&&L2.b.length)kpiArrancar();else kpiVacio("Falta el costo de limpieza","No se pudo leer el costo de limpieza de Parámetros. Abre Hotelería una vez con conexión y vuelve.","../hoteleria/","Ir a Hotelería");});
+    return;}
+  var gB=kpiLd("cb_gastos_base_v1"),gO=kpiLd("cb_gastos_ops_v4")||[];
+  var R=kpiArmar({M:M,canc:window.CBK?CBK.leer():null,cbk:window.CBK||null,limp:LIMP,alias:window.ListingsCB?function(t){return ListingsCB.alias(t);}:null,gBase:Array.isArray(gB)?gB:[],gOps:Array.isArray(gO)?gO:[]});
+  if(!R.DATA.length){kpiVacio("Todavía no hay reservas en este aparato","Abre Ingresos una vez con conexión.","../ingresos/","Ir a Ingresos");return;}
+  DATA=R.DATA;ADC=R.ADC;ADX=R.ADX;GXR=R.GXR;MINF=R.MINF;SIN_GAS=!(Array.isArray(gB)&&gB.length);
+  var gen=kpiFechaHora(M.generado),gs=null;try{gs=kpiFechaHora(+localStorage.getItem("cb_gastos_lastsync_v1")||0);}catch(e){}
+  ADIC_AL=gen?gen.iso:TODAY;GX_AL=gs?gs.iso:TODAY;
+  var mm=MINF?["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"][+MINF.slice(5,7)-1]+" "+MINF.slice(0,4):"";
+  KPI_PIE="Reservas y extras del maestro al "+(gen?gen.larga+", "+gen.hora:"—")+" · "+DATA.length+" reservas desde "+mm+(SIN_GAS?" · gastos sin leer en este aparato":" · gastos leídos de la hoja Gastos"+(gs&&gs.dia?" (al "+gs.dia+", "+gs.hora+")":""))+".";
+  var s=$k("syncPill");s.className="sync "+(gen&&gen.edad<36*36e5?"ok":"stale");$k("syncTxt").textContent=gen?"Datos al "+gen.dia:"Sin fecha";$k("syncMeta").textContent=gen?gen.hora+" · "+DATA.length+" reservas":"";
+  if(SIN_GAS||R.sinAnuncio){var av=$k("avisos"),h="";
+    if(SIN_GAS)h+='<div class="aviso">Los gastos todavía no se han leído en este aparato: Gastos, Resultado y limpieza no se muestran. <a href="../gastos/">Abrir Gastos</a></div>';
+    if(R.sinAnuncio)h+='<div class="aviso">'+R.sinAnuncio+' reservas tienen un anuncio sin homologar: salen como «Sin asignar». <a href="../anuncios/">Homologar anuncios</a></div>';
+    av.innerHTML=h;}
+  var sc=document.createElement("script");sc.text=$k("kpiMain").textContent;document.body.appendChild(sc);
+  /* el costo de limpieza puede haber cambiado en Parámetros: se revisa en segundo plano y, si cambió, se recarga una sola vez */
+  kpiPedirLimp(function(ch){if(ch)location.reload();});
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",kpiArrancar);else kpiArrancar();
+
+</script>
+<script type="text/plain" id="kpiMain">
+
+const MN=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+const LST={1:["6 pax",""],2:["8 pax",""],3:["4 pax",""]};
+const $=id=>document.getElementById(id);
+const fm=(v,d=2)=>v==null?"—":(v<0?"−":"")+"$"+Math.abs(v).toLocaleString("de-DE",{minimumFractionDigits:d,maximumFractionDigits:d});
+const fn=v=>v.toLocaleString("de-DE");
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const mk=ci=>ci.slice(0,7);
+const mLong=k=>cap(MN[+k.slice(5)-1])+" "+k.slice(0,4);
+const dShort=d=>(+d.slice(8))+" "+MN[+d.slice(5,7)-1].slice(0,3);
+const dd=(a,b)=>Math.round((Date.parse(b)-Date.parse(a))/864e5);
+const MESES=[...new Set(DATA.map(r=>mk(r.ci)))].sort();
+const LAST=MESES[MESES.length-1];
+
+const S={tab:"kpi",per:TODAY.slice(0,4),mes:LAST,desde:MINF,hasta:new Date(Date.UTC(+LAST.slice(0,4),+LAST.slice(5),0)).toISOString().slice(0,10),q:"",open:null,wide:true,panel:false,col:"one",base:"aj",sel:{},selD:null,ov:"lista",hAn:"all",nm:3};
+const YRS=[TODAY.slice(0,4),String(+TODAY.slice(0,4)-1)];
+const PERS=()=>[["mes","Actual"],[S.nm+"m",S.nm+" meses"],...YRS.map(y=>[y,y]),["todo","Todo"]];
+const isNM=k=>/^\d+m$/.test(k);
+/* «N meses» = los últimos N meses hasta el último con datos */
+const nmStart=n=>{let y=+LAST.slice(0,4),m=+LAST.slice(5)-(n-1);while(m<1){m+=12;y--;}return y+"-"+String(m).padStart(2,"0");};
+
+function rango(){
+  const lastDay=k=>k+"-31",first=k=>k+"-01";
+  if(S.per==="mes")return [first(S.mes),lastDay(S.mes)];
+  if(isNM(S.per))return [nmStart(parseInt(S.per))+"-01",lastDay(LAST)];
+  if(/^\d{4}$/.test(S.per))return [S.per+"-01-01",S.per+"-12-31"];
+  if(S.per==="otro"){const a=S.desde<=S.hasta?S.desde:S.hasta,b=S.desde<=S.hasta?S.hasta:S.desde;return [a,b];}
+  return ["2000-01-01","2100-01-01"];
+}
+function lista(){
+  const [a,b]=rango(),q=S.q.trim().toLowerCase();
+  return DATA.filter(r=>r.ci>=a&&r.ci<=b&&(!q||r.g.toLowerCase().includes(q)||r.c.toLowerCase().includes(q)));
+}
+function med(a){if(!a.length)return null;const s=a.slice().sort((x,y)=>x-y),n=s.length;return n%2?s[(n-1)/2]:(s[n/2-1]+s[n/2])/2;}
+function resumen(rs){
+  const v=rs.filter(r=>r.ci<=TODAY);
+  let nc=0,pag=0,neto=0,lp=0,pl=0,ad=0,aj=0,ncAj=0;
+  v.forEach(r=>{nc+=r.nc;pag+=r.pag;neto+=r.neto;lp+=r.lp;pl+=r.pl*r.nc;ad+=r.ad*r.nc;if(r.aj!=null){aj+=r.aj*r.nc;ncAj+=r.nc;}});
+  return {n:v.length,fut:rs.length-v.length,nc,pag,neto,lp,pl:nc?pl/nc:null,ad:nc?ad/nc:null,aj:ncAj?aj/ncAj:null,vent:med(v.filter(r=>r.fr).map(r=>dd(r.fr,r.ci)))};
+}
+const vent=r=>{if(!r.fr)return "—";const n=dd(r.fr,r.ci);return n<=0?"mismo día":n+(n===1?" día":" días");};
+const ventG=v=>v==null?"—":(v<=0?"mismo día":String(Math.round(v*10)/10).replace(".",",")+(v===1?" día":" días"));
+const dFull=d=>d?(+d.slice(8))+" "+MN[+d.slice(5,7)-1].slice(0,3)+" "+d.slice(0,4):"—";
+const lstH=(r,px=true)=>{const l=LST[r.l]||["Sin anuncio",""];return `<span class="lst l${r.l}" title="Anuncio de ${esc(l[0])}"><i></i>${esc(l[0])}</span>`;};
+const noches=r=>r.x?`${r.nc} de ${r.n}`:String(r.n);
+function tags(r){let t="";if(r.x)t+=`<span class="tag c">Canceló</span>`;if(r.d)t+=`<span class="tag d">Directa</span>`;if(r.ci>TODAY)t+=`<span class="tag f">Por llegar</span>`;else if(r.co>TODAY&&!r.x)t+=`<span class="tag e">En curso</span>`;return t;}
+const adrC=(v,r)=>(r.nc===0||v==null)?'<span class="mut">—</span>':fm(v);
+const limC=r=>`<span class="${r.lp<r.lim?"low":""}" ${r.lp<r.lim?`title="Menor al costo real de ${fm(r.lim,0)}"`:""}>${fm(r.lp)}</span>`;
+
+const curM=()=>{const k=TODAY.slice(0,7);return k>MAXK?MAXK:k<MINK?MINK:k;};   /* «Actual» = el mes de hoy */
+function renderFilt(){
+  S.nm=isNM(S.per)?parseInt(S.per):3;   /* al salir de «N meses» el chip vuelve siempre a «3 meses» */
+  const pr=(k)=>k==="mes"?(S.per==="mes"&&S.mes===curM()):S.per===k;
+  const CV=`<svg class="cv" width="10" height="6" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  let h=`<div class="seg">`+PERS().map(([k,l])=>isNM(k)
+    ?`<button type="button" id="pn" class="multi" data-p="${k}" aria-pressed="${pr(k)}" aria-haspopup="menu" aria-expanded="false" aria-label="${l}. Toca de nuevo o mantén pulsado para elegir 6 o 9 meses" title="Toca de nuevo o mantén pulsado para elegir 6 o 9 meses">${l}${CV}</button>`
+    :`<button type="button" data-p="${k}" aria-pressed="${pr(k)}">${l}</button>`).join("")+`</div>`;
+  if(S.per==="mes"){h+=`<div class="nav on"><button type="button" id="pv" aria-label="Mes anterior" ${S.mes<=MINK?"disabled":""}>‹</button><button type="button" class="nlab" id="mpk" aria-haspopup="dialog" aria-label="Ir al mes. Ahora: ${mLong(S.mes)}"><span class="nl"><small>Ir al mes</small><b>${mLong(S.mes)}</b></span><span class="car" aria-hidden="true">▾</span></button><button type="button" id="nx" aria-label="Mes siguiente" ${S.mes>=MAXK?"disabled":""}>›</button></div>`;}
+  else{h+=`<button type="button" class="pill" id="mpk" aria-haspopup="dialog">Ir al mes <span aria-hidden="true">▾</span></button>`;}
+  h+=`<button type="button" class="pill" id="otro" aria-expanded="${S.panel}">Otro período <span aria-hidden="true">▾</span></button>`;
+  $("filt").innerHTML=h;
+  $("filt").querySelectorAll("[data-p]:not(.multi)").forEach(b=>b.onclick=()=>{dpClose();S.per=b.dataset.p;S.panel=false;S.open=null;if(S.per==="mes")S.mes=curM();else S.mes=S.mes||LAST;render();});
+  const pn=$("pn");
+  if(pn){ /* toque = N meses · mantener pulsado (o toque sobre el activo, clic derecho, flecha abajo) = menú 3 / 6 / 9 */
+    let tm=null,sx=0,sy=0,fired=false;
+    const stop=()=>{clearTimeout(tm);tm=null;pn.classList.remove("hold");};
+    pn.addEventListener("pointerdown",e=>{if(e.button>0)return;fired=false;sx=e.clientX;sy=e.clientY;pn.classList.add("hold");tm=setTimeout(()=>{tm=null;fired=true;pn.classList.remove("hold");try{navigator.vibrate&&navigator.vibrate(12);}catch(_){}lpGuard=true;const rel=()=>setTimeout(()=>{lpGuard=false;},400);addEventListener("pointerup",rel,{once:true,capture:true});addEventListener("pointercancel",rel,{once:true,capture:true});addEventListener("pointerdown",()=>{lpGuard=false;},{once:true,capture:true});dpOpen("n");},450);});
+    pn.addEventListener("pointermove",e=>{if(tm&&Math.hypot(e.clientX-sx,e.clientY-sy)>10)stop();});
+    ["pointerup","pointercancel","pointerleave"].forEach(t=>pn.addEventListener(t,stop));
+    pn.addEventListener("contextmenu",e=>{e.preventDefault();if(!fired){fired=true;stop();dpOpen("n");}});
+    pn.onclick=e=>{e.stopPropagation();if(fired){fired=false;return;}
+      if(S.per===S.nm+"m"){dpOpen("n");return;}
+      dpClose();S.per=S.nm+"m";S.panel=false;S.open=null;S.mes=S.mes||LAST;render();};
+    pn.onkeydown=e=>{if(e.key==="ArrowDown"){e.preventDefault();dpOpen("n");}else fired=false;};
+  }
+  const pv=$("pv"),nx=$("nx");
+  const addM=(k,d)=>{let y=+k.slice(0,4),m=+k.slice(5)+d;if(m<1){m=12;y--;}if(m>12){m=1;y++;}return y+"-"+String(m).padStart(2,"0");};
+  if(pv)pv.onclick=()=>{dpClose();S.mes=addM(S.mes,-1);S.open=null;render();};
+  if(nx)nx.onclick=()=>{dpClose();S.mes=addM(S.mes,1);S.open=null;render();};
+  const mpk=$("mpk");if(mpk)mpk.onclick=e=>{e.stopPropagation();dpOpen("mes");};
+  $("otro").onclick=e=>{e.stopPropagation();dpClose();S.panel=!S.panel;if(S.panel){if(S.per!=="otro"){const [x,y]=rango();S.desde=(x<DPMIN?DPMIN:x).slice(0,7)+"-01";S.hasta=(y>"2099"?DPMAX:endM(y.slice(0,7)));if(S.hasta>DPMAX)S.hasta=DPMAX;}S.per="otro";}S.open=null;render();};
+  const p=$("panel");p.hidden=!S.panel;
+  if(S.panel){
+    p.className="panel";p.innerHTML=`<div class="fg"><span>Desde</span><button type="button" class="dpb" data-w="desde" aria-haspopup="dialog">${cap(mS(S.desde.slice(0,7)))} ${S.desde.slice(0,4)}</button></div><div class="fg"><span>Hasta</span><button type="button" class="dpb" data-w="hasta" aria-haspopup="dialog">${cap(mS(S.hasta.slice(0,7)))} ${S.hasta.slice(0,4)}</button></div>`;
+    p.querySelectorAll(".dpb").forEach(b=>b.onclick=e=>{e.stopPropagation();dpOpen(b.dataset.w);});
+  }
+}
+function renderTiles(rs){
+  const t=resumen(rs);
+  $("tiles").innerHTML=`
+   <div class="tile"><div class="k">Reservas</div><div class="v num">${fn(t.n)}</div><div class="s">${t.fut?`${t.fut} por llegar, no suman · `:""}ventana de reserva mediana ${ventG(t.vent)}</div></div>
+   <div class="tile"><div class="k">Noches vendidas</div><div class="v num">${fn(t.nc)}</div><div class="s">Las que el huésped ya durmió o tiene en curso</div></div>
+   <div class="tile"><div class="k">Pago neto al anfitrión</div><div class="v num">${fm(t.neto)}</div><div class="s">Pagó el huésped ${fm(t.pag)} · limpieza cobrada ${fm(t.lp)}</div></div>
+   <div class="tile adr"><div class="k">ADR del período</div><div class="adrs num"><div><span>PriceLabs</span><b>${fm(t.pl)}</b></div><div><span>AirDNA</span><b>${fm(t.ad)}</b></div><div class="mine"><span>Ajustado</span><b>${fm(t.aj)}</b></div></div></div>`;
+}
+function grupos(rs){
+  const g={};rs.forEach(r=>(g[mk(r.ci)]=g[mk(r.ci)]||[]).push(r));
+  return Object.keys(g).sort().reverse().map(k=>({k,rs:g[k].sort((a,b)=>a.ci<b.ci?-1:a.ci>b.ci?1:0)}));
+}
+function tabla(gs){
+  let h=`<div class="tw"><table><thead><tr>
+   <th class="l">Huésped</th><th class="l">Fecha<small>de reserva</small></th><th class="l">Llegada → salida</th><th>Noches</th><th class="l">Anuncio</th><th>Ventana<small>de reserva</small></th>
+   <th>Pagó el huésped<small>bruto</small></th><th>Pago neto al Anf.<small>después de comisión</small></th><th>Limpieza<small>cobrada</small></th>
+   <th>ADR<small>PriceLabs</small></th><th>ADR<small>AirDNA</small></th><th>ADR<small>ajustado</small></th></tr></thead>`;
+  gs.forEach(g=>{
+    const o=S.open.has(g.k),t=resumen(g.rs);
+    h+=`<tbody><tr class="mh" tabindex="0" role="button" aria-expanded="${o}" data-m="${g.k}">
+      <td class="l" colspan="3"><span class="chev" aria-hidden="true">${o?"−":"+"}</span>${mLong(g.k)} <span class="mut">· ${t.n} ${t.n===1?"reserva":"reservas"}</span>${t.fut?` <span class="tag f">+${t.fut} por llegar</span>`:""}</td>
+      <td class="num">${t.nc}</td><td></td><td class="num mut">${ventG(t.vent)}</td>
+      <td class="num">${fm(t.pag)}</td><td class="num">${fm(t.neto)}</td><td class="num">${fm(t.lp)}</td>
+      <td class="num">${fm(t.pl)}</td><td class="num">${fm(t.ad)}</td><td class="num aj">${fm(t.aj)}</td></tr>`;
+    if(o)g.rs.forEach(r=>{h+=`<tr class="rv ${r.ci>TODAY?"fut":""}">
+      <td class="l"><div class="nm">${esc(r.g)} ${tags(r)}</div><div class="cod">${esc(r.c)}</div></td>
+      <td class="l mut">${dFull(r.fr)}</td><td class="l">${dShort(r.ci)} → ${dShort(r.co)}</td><td class="num">${noches(r)}</td><td class="l">${lstH(r,false)}</td><td class="num">${vent(r)}</td>
+      <td class="num">${fm(r.pag)}</td><td class="num">${fm(r.neto)}</td><td class="num">${limC(r)}</td>
+      <td class="num">${adrC(r.pl,r)}</td><td class="num">${adrC(r.ad,r)}</td><td class="num aj">${adrC(r.aj,r)}</td></tr>`;});
+    h+=`</tbody>`;});
+  return h+`</table></div>`;
+}
+function tarjetas(gs){
+  let h=`<div class="cards">`;
+  gs.forEach(g=>{
+    const o=S.open.has(g.k),t=resumen(g.rs);
+    h+=`<div class="mc" aria-expanded="${o}"><button type="button" class="mhd" aria-expanded="${o}" data-m="${g.k}">
+      <div class="r1"><span class="mn"><span class="chev" aria-hidden="true">${o?"−":"+"}</span>${mLong(g.k)}</span><span class="cnt">${t.n} ${t.n===1?"reserva":"reservas"} · ${t.nc} noches${t.fut?`<br><span class="tag f">+${t.fut} por llegar</span>`:""}</span></div>
+      <div class="g4 num"><div><span>Pago neto al anfitrión</span><b>${fm(t.neto)}</b></div><div><span>ADR ajustado</span><b class="aj">${fm(t.aj)}</b></div><div><span>ADR PriceLabs</span><b>${fm(t.pl)}</b></div><div><span>ADR AirDNA</span><b>${fm(t.ad)}</b></div></div></button>`;
+    if(o)g.rs.forEach(r=>{h+=`<div class="rc ${r.ci>TODAY?"fut":""}">
+      <div class="r1"><div class="nm">${esc(r.g)} ${tags(r)}</div><b class="num">${noches(r)} ${r.n===1&&!r.x?"noche":"noches"}</b></div>
+      <div class="r2"><span>Reservó el ${dFull(r.fr)}</span><span>Llega ${dShort(r.ci)} → ${dShort(r.co)}</span>${lstH(r)}<span>Ventana de reserva: ${vent(r)}</span></div>
+      <div class="g6 num"><div><span>Pagó el huésped</span><b>${fm(r.pag)}</b></div><div><span>Pago neto al Anf.</span><b>${fm(r.neto)}</b></div><div><span>Limpieza cobrada</span><b>${limC(r)}</b></div>
+      <div><span>ADR PriceLabs</span><b>${adrC(r.pl,r)}</b></div><div><span>ADR AirDNA</span><b>${adrC(r.ad,r)}</b></div><div><span>ADR ajustado</span><b class="aj">${adrC(r.aj,r)}</b></div></div></div>`;});
+    h+=`</div>`;});
+  return h+`</div>`;
+}
+function renderRes(){
+  const rs=lista();
+  renderTiles(rs);
+  const gs=grupos(rs);
+  if(S.open===null)S.open=new Set(S.q.trim()?gs.map(g=>g.k):[]);
+  if(!gs.length){$("out").innerHTML=`<div class="vacio"><b>No hay reservas en este período</b>${S.q?"Prueba con otro nombre o código.":"Elige otro período o mira todo el historial."}<div style="margin-top:10px"><button class="pill" id="vt" type="button">Ver todo el historial</button></div></div>`;const v=$("vt");if(v)v.onclick=()=>{S.per="todo";S.q="";$("q").value="";S.open=null;render();};}
+  else $("out").innerHTML=(S.wide?tabla(gs):tarjetas(gs));
+  document.querySelectorAll("[data-m]").forEach(el=>{
+    const tog=()=>{const m=el.dataset.m;S.open.has(m)?S.open.delete(m):S.open.add(m);render();const n=document.querySelector(`[data-m="${m}"]`);if(n)n.focus({preventScroll:true});};
+    el.onclick=tog;el.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();tog();}};});
+  $("foot").textContent=KPI_PIE;
+}
+/* ===== Ocupación e Indicadores: todo se calcula noche a noche, igual que las tarjetas de Hotelería ===== */
+const add=(d,n)=>{const t=new Date(d+"T00:00:00Z");t.setUTCDate(t.getUTCDate()+n);return t.toISOString().slice(0,10);};
+const NIGHT={};DATA.forEach(r=>{for(let i=0;i<r.nc;i++){const d=add(r.ci,i);if(!NIGHT[d])NIGHT[d]=r;}});
+/* Ingresos adicionales (cobros extra, sin comisión): se cuentan en la fecha de llegada de la reserva, igual que en la pantalla Ingresos */
+function adicRes(rs){const o={t:0,c:{}};rs.forEach(r=>{const L=ADX[r.c];if(!L)return;L.forEach(([k,m])=>{o.t+=m;o.c[k]=(o.c[k]||0)+m;});});o.t=Math.round(o.t*100)/100;return o;}
+/* limpieza real que lleva cada noche vendida (lim/n): ingresos = Ajustado + esto = pago neto de las noches vendidas, igual que la pantalla Ingresos */
+function limN(a,b){const s=a<MINF?MINF:a,e=b<CUT?b:CUT;let t=0;for(let d=s;d<=e;d=add(d,1)){const r=NIGHT[d];if(r&&r.aj!=null)t+=r.lim/r.n;}return t;}
+/* Gastos, limpiezas y cancelaciones (salen de la hoja Gastos y de las reservas canceladas; no dependen de las noches vendidas) */
+function kcX(a,b){
+  const e=b<TODAY?b:TODAY,R=v=>Math.round(v*100)/100;let gas=0,limn=0,limc=0,can=0,cann=0,canc=0;
+  if(a<=e){
+    GXR.forEach(([d,m,l])=>{if(d>=a&&d<=e){gas+=m;if(l){limn++;limc+=m;}}});
+    DATA.forEach(r=>{if(r.x&&r.ci>=a&&r.ci<=e){canc++;const c=r.neto-(r.nc>0?r.ad*r.nc:0);if(c>.005){can+=c;cann++;}}});
+  }
+  return {gas:R(gas),limn,limc:R(limc),can:R(can),cann,canc};
+}
+const NK=Object.keys(NIGHT).sort(),LASTN=NK[NK.length-1];
+const dim=k=>new Date(Date.UTC(+k.slice(0,4),+k.slice(5),0)).getUTCDate();
+const endM=k=>k+"-"+String(dim(k)).padStart(2,"0");
+const shY=d=>(+d.slice(0,4)-1)+d.slice(4);
+const f1=v=>v.toLocaleString("de-DE",{minimumFractionDigits:1,maximumFractionDigits:1});
+const pc=v=>v==null?"—":f1(v*100)+"%";
+const mS=k=>MN[+k.slice(5)-1].slice(0,3);
+function win(){let [a,b]=rango();b=b>"2099"?LASTN:(S.per==="otro"?b:endM(b.slice(0,7)));if(a<MINF)a=MINF;return [a,b];}
+function months(a,b){const o=[];let k=a.slice(0,7);while(k<=b.slice(0,7)){o.push(k);const y=+k.slice(0,4),m=+k.slice(5);k=m===12?(y+1)+"-01":y+"-"+String(m+1).padStart(2,"0");}return o;}
+function agg(a,b){
+  const s=a<MINF?MINF:a,e=b<CUT?b:CUT,o={disp:0,v:0,pl:0,ad:0,aj:0,cpl:0,cad:0,caj:0,fut:0};
+  for(let d=s;d<=e;d=add(d,1)){o.disp++;const r=NIGHT[d];if(r){o.v++;["pl","ad","aj"].forEach(k=>{if(r[k]!=null){o[k]+=r[k];o["c"+k]++;}});}}
+  NK.forEach(d=>{if(d>CUT&&d>=a&&d<=b)o.fut++;});
+  o.occ=o.disp?o.v/o.disp:null;
+  ["pl","ad","aj"].forEach(k=>{o["adr_"+k]=o["c"+k]?o[k]/o["c"+k]:null;o["rev_"+k]=o.disp?o[k]/o.disp:null;});
+  return o;
+}
+/* REGLA: «2026» = del 1 de enero al último día con datos. Todas las pestañas cuentan ese mismo período completo.
+   - La variación compara contra los mismos días del año anterior (mismas fechas, un año antes).
+   - Si el año anterior empieza antes del 15 feb 2025 (primer dato), la variación usa solo los días que existen en ambos lados;
+     la cifra grande siempre es la del período completo.
+   - Sin datos del año anterior: se muestra la cifra sin comparar (kind "closed"). */
+function sumAgg(L){const o={disp:0,v:0,pl:0,ad:0,aj:0,cpl:0,cad:0,caj:0,fut:0};L.forEach(x=>{for(const k in o)o[k]+=x[k];});o.occ=o.disp?o.v/o.disp:null;["pl","ad","aj"].forEach(k=>{o["adr_"+k]=o["c"+k]?o[k]/o["c"+k]:null;o["rev_"+k]=o.disp?o[k]/o.disp:null;});return o;}
+const labM=(ks,wy)=>{if(!ks.length)return "";const f=ks[0],l=ks[ks.length-1],fy=f.slice(0,4),ly=l.slice(0,4);if(f===l)return wy?`${mS(f)} ${fy}`:mS(f);if(fy===ly)return wy?`${mS(f)} – ${mS(l)} ${fy}`:`${mS(f)} – ${mS(l)}`;return `${mS(f)} ${fy} – ${mS(l)} ${ly}`;};
+function cmpBase(a,b){
+  const bN=b<CUT?b:CUT,bR=b<TODAY?b:TODAY,pa=shY2(a),pb=shY2(b),pe=pb<CUT?pb:CUT;
+  const p0=pa<MINF?MINF:pa,c=agg(a,b);                              /* período completo; lo que no tiene datos no suma */
+  const ok=p0<=pe&&pe<a,p=ok?agg(p0,pb):sumAgg([]),has=ok&&p.disp>0;   /* si el año anterior se pisa con el período (más de 12 meses), no se compara */
+  const yr=(x,y)=>x.slice(0,4)===y.slice(0,4)?x.slice(0,4):x.slice(0,4)+"–"+y.slice(0,4);
+  return {a,b,bN,bR,k:0,p0,pa,pb,pe,kind:has?"cmp":"closed",c,cT:c,p,
+    ms:months(a,bN),trunc:b>bN,part:has&&pa<MINF,lbl:dR(a,bN),pr:{t:has?dR(p0,pe):"",yr:has?yr(p0,pe):""},yc:yr(a,bN),yp:has?yr(p0,pe):""};
+}
+/* nota bajo el título: período en curso y recorte de la variación (una sola frase, solo si aplica) */
+const perNote=B=>{const t=[];
+  if(B.trunc)t.push(`Período en curso: cuenta hasta el ${dFull(B.bN)}, último día con datos.`);
+  if(B.part)t.push(`El año anterior tiene datos desde el ${dFull(MINF)}: se compara con lo que hay.`);
+  return t.length?`<p class="cnote">${t.join(" ")}</p>`:"";};
+function resM(ks){return DATA.filter(r=>r.nc>0&&r.ci<=TODAY&&ks.some(k=>r.ci>=k+"-01"&&r.ci<=endM(k)));}
+function prevOf(a,b){const y=shY(b<CUT?b:CUT);if(y>=a)return agg("2100-01-01","2099-12-31");return agg(shY(a),y);}
+function chip(cur,prev,kind,ne,inv){
+  if(cur==null||prev==null)return "";
+  let d,t;
+  if(kind==="pts"){d=(cur-prev)*100;t=(d>=0?"+":"−")+f1(Math.abs(d))+" pts";}
+  else if(kind==="pct"){if(!prev)return "";d=(cur/prev-1)*100;t=(d>=0?"+":"−")+f1(Math.abs(d))+"%";}
+  else if(kind==="absp"){d=cur-prev;t=(d>=0?"+":"−")+fn(Math.abs(d))+(prev?" · "+(d>=0?"+":"−")+f1(Math.abs(d/prev*100))+"%":"");}
+  else{d=cur-prev;t=(d>=0?"+":"−")+fn(Math.abs(d));}
+  const up=!ne&&(inv?d<=-.05:d>=.05),dn=!ne&&(inv?d>=.05:d<=-.05);
+  return `<span class="dl ${up?"up":dn?"dn":""}"><span aria-hidden="true">${d>=0?"▲":"▼"}</span> ${t}</span>`;
+}
+/* meses que cuentan en los números de arriba (tarjetas, gráficos y calendario usan los mismos) */
+const cntSet=(B,a,b)=>new Set(B.ms);
+const cntNote=(B,CN,ks,lead)=>{const x=ks.filter(k=>!CN.has(k)&&k+"-01">=MINF);if(!x.length)return "";
+  return `<p class="cnote">${lead}${x.slice().sort().map(k=>cap(mS(k))+" "+k.slice(0,4)).join(", ")} (todavía sin datos).</p>`;};
+const chipTxt=(c,p,k)=>chip(c,p,k).replace(/<[^>]+>/g,"").trim();
+const cmp=(c,p,kind,ne,lab)=>{const h=chip(c,p,kind,ne);return h?`<div class="cmp">${h}<span>${lab||"vs mismo período del año anterior"}</span></div>`:"";};
+const card=(k,v,s,c)=>`<div class="tile"><div class="k">${k}</div><div class="v num">${v}</div>${c||""}<div class="s">${s}</div></div>`;
+const cutTxt=()=>dShort(CUT);
+const dR=(x,y)=>{const sy=x.slice(0,4),ey=y.slice(0,4);return sy===ey?`${dShort(x)} – ${dShort(y)} ${ey}`:`${dShort(x)} ${sy} – ${dShort(y)} ${ey}`;};
+const prevR=(a,b,lim)=>{const x=shY(a)<MINF?MINF:shY(a),y=shY(b<lim?b:lim);return {t:dR(x,y),yr:x.slice(0,4)===y.slice(0,4)?x.slice(0,4):""};};
+const cmpY=(c,p,kind,ne,pv,pr,n)=>{const h=chip(c,p,kind,ne);if(!h)return "";return `<div class="cmp">${h}<span>vs <b class="num">${pv}</b> ${pr.yr?"en "+pr.yr:"un año antes"}</span></div><div class="cmpr">${pr.t}${n?" · "+n:""}</div>`;};
+const noCmp=B=>`<div class="cmpr">Sin año anterior para comparar</div>`;
+const occCmp=B=>B.kind==="cmp"&&B.cT.occ!=null?cmpY(B.cT.occ,B.p.occ,"pts",false,pc(B.p.occ),B.pr):noCmp(B);
+
+
+function monthItems(a,b,key){
+  return months(a,b).map(k=>{
+    const s=k+"-01"<a?a:k+"-01",f=endM(k)>b?b:endM(k),c=agg(s,f);if(!c.disp)return null;
+    const e=f<CUT?f:CUT,p=agg(shY(s),shY(e)),ok=p.disp>=c.disp*.9&&p[key]!=null;
+    return {k,c,p,ok,cur:c[key],prev:ok?p[key]:null,part:c.disp<dim(k)};
+  }).filter(Boolean);
+}
+function bars(id,items,mx,fmt,tipFn){
+  const sel=S.sel[id];
+  return `<div class="bwrap" data-bar="${id}"><div class="bars">`+items.map(it=>{
+    const hc=it.cur==null?0:Math.max(it.cur/mx*100,0),hp=it.prev==null?null:it.prev/mx*100,top=Math.max(hc,hp||0),tip=tipFn(it);
+    return `<button type="button" class="bc${it.part?" part":""}${sel===it.k?" on":""}" data-k="${it.k}" data-tip="${esc(tip)}" aria-label="${esc(tip.replace(/<[^>]+>/g,""))}"><span class="slot">${hp!=null?`<i class="gh" style="height:${hp}%"></i>`:""}<i class="cu" style="height:${hc}%"></i><b class="vl num" style="bottom:calc(${top}% + 4px)">${fmt(it.cur)}</b></span><span class="ml">${mS(it.k)}<small>${it.k.slice(2,4)}</small></span></button>`;}).join("")+`</div></div>`;
+}
+function wireBars(id){
+  const bt=[...document.querySelectorAll(`[data-bar="${id}"] .bc`)],det=$(id+"det");
+  bt.forEach(b=>b.onclick=()=>{bt.forEach(x=>x.classList.remove("on"));b.classList.add("on");S.sel[id]=b.dataset.k;det.innerHTML=b.dataset.tip;});
+  const s=bt.find(b=>b.dataset.k===S.sel[id]);if(s)det.innerHTML=s.dataset.tip;
+}
+const legBars=`<div class="leg"><span><i class="sw-cu"></i>Este período</span><span><i class="sw-gh"></i>Año anterior (gris)</span><span><i class="sw-pt"></i>Mes incompleto</span></div>`;
+
+function renderOcc(){
+  const [a,b]=win(),o=agg(a,b),B=cmpBase(a,b);
+  /* noches que faltan: desde el día siguiente al último dato hasta el fin del período. Las que ya pasaron sin vender son «perdidas». */
+  let rem=0,ec=0;for(let d=add(CUT,1)>a?add(CUT,1):a;d<=b;d=add(d,1)){rem++;if(NIGHT[d]&&NIGHT[d].ci<=TODAY)ec++;}
+  /* meses que cuentan en los números de arriba: los mismos para las tarjetas, el día de la semana y el calendario */
+  const CNT=cntSet(B,a,b);
+  const cc={s:0,lo:0,fu:0,fr:0,ec:0};
+  const its=monthItems(a,b,"occ"),full=its.filter(i=>!i.part&&i.cur!=null);
+  const best=full.length>1?full.reduce((x,y)=>y.cur>x.cur?y:x):null,worst=full.length>1?full.reduce((x,y)=>y.cur<x.cur?y:x):null;
+  let h=`<div class="sec"><h2>Cómo va la ocupación</h2><p>Del ${a.slice(0,4)===B.bN.slice(0,4)?dShort(a):dFull(a)} al ${dFull(B.bN)}${rango()[0]<MINF?" (los datos empiezan el "+dFull(MINF)+")":""}.</p></div>${perNote(B)}
+  <div class="jump" id="jump" role="navigation" aria-label="Ir a una sección"><button type="button" data-j="j-mes">Por mes</button><button type="button" data-j="j-dem">Demanda</button><button type="button" data-j="j-dow">Día de la semana</button><button type="button" data-j="j-cal">Noche a noche</button></div>
+  <div class="tiles t3">
+   ${card("Ocupación",pc(B.c.occ),`${fn(B.c.v)} de ${fn(B.c.disp)} noches`,occCmp(B))}
+   ${card("Noches vendidas",fn(B.c.v),"Ya dormidas")}
+   ${card("Noches perdidas",fn(B.c.disp-B.c.v),"Pasaron sin vender")}
+   ${card("Por vender",rem?fn(rem-o.fut):"—",rem?`${fn(o.fut)} de ${fn(rem)} reservadas${ec?` · ${fn(ec)} en curso`:""}`:"Sin noches por delante")}
+   ${card("Mejor mes",best?pc(best.cur):"—",best?mLong(best.k):"Faltan meses")}
+   ${card("Mes más flojo",worst?pc(worst.cur):"—",worst?mLong(worst.k):"Faltan meses")}
+  </div>`;
+  OCC_ITS=its;
+  if(its.length>1){
+    h+=`<div class="box" id="j-mes"><h3>Ocupación por mes</h3><p class="hs">Toca un mes para ver el detalle.</p>
+    <div class="basesel"><span>Vista:</span><div class="seg">${[["lista","Lista"],["lineas","Líneas"],["barras","Barras"]].map(([k,l])=>`<button type="button" data-ov="${k}" aria-pressed="${S.ov===k}">${l}</button>`).join("")}</div></div>
+    <div id="occchart"></div><div class="det" id="occdet" aria-live="polite">Toca un mes para ver el detalle.</div><div id="occleg"></div></div>`;
+  }
+  {const MK=[36.2, 34.7, 52.3, 47.6, 33.1, 19.5, 30.1, 54.9, 21.2, 18.3, 19.7, 33.1],MW=[24.0, 21.6, 22.2, 27.4, 42.4, 58.9, 35.9],NM=["Ene","Feb","Mar","Abr","May","Jun","Jul","Ago","Sep","Oct","Nov","Dic"],DN2=["lunes","martes","miércoles","jueves","viernes","sábado","domingo"];
+   const tier=x=>x>=40?"alta":x>=25?"media":"baja",TL={alta:"Alta",media:"Media",baja:"Baja"},TC={alta:"al",media:"e",baja:"ba"};
+   const me=NM.map(()=>({v:0,t:0})),mp=months(a,b).filter(k=>k+"-01"<=LASTN);mp.forEach(k=>{const o=agg(k+"-01"<a?a:k+"-01",endM(k)>b?b:endM(k));me[+k.slice(5)-1].v+=o.v;me[+k.slice(5)-1].t+=o.disp;});
+
+   const ag={alta:{v:0,t:0,m:[]},media:{v:0,t:0,m:[]},baja:{v:0,t:0,m:[]}};
+   MK.forEach((x,i)=>{if(!me[i].t)return;const g=ag[tier(x)];g.v+=me[i].v;g.t+=me[i].t;g.m.push(x);});
+   const pr=g=>g.t?pc(g.v/g.t):"—",mk=g=>g.m.length?pc(g.m.reduce((u,w)=>u+w,0)/g.m.length/100):"—";
+   const wt=MW.map(tier),dd2=n=>MW.map((x,i)=>wt[i]===n?DN2[i]:null).filter(Boolean).reduce((u,w,i,r)=>u+(i===0?"":i===r.length-1?" y ":", ")+w,"");
+   h+=`<div class="box" id="j-dem"><h3>Demanda del mercado: alta, media y baja</h3><p class="hs">Lo que llena tu zona, según PriceLabs. <b>Baja</b> menos de 25% · <b>Media</b> 25–40% · <b>Alta</b> 40% o más.</p>
+   <div class="dmg">`+NM.map((n,i)=>{if(!me[i].t)return "";const t=tier(MK[i]);return `<div class="dm ${t}"><span class="mn">${n}</span><span class="tag ${TC[t]}">${TL[t]}</span><span class="mk">Mercado <b class="num">${pc(MK[i]/100)}</b></span><span class="me num">Tú ${me[i].t?pc(me[i].v/me[i].t):"—"}</span></div>`;}).join("")+`</div>
+   <div class="dtl">${ag.alta.m.length?`<p><b>Meses de demanda alta:</b> el mercado llena ${mk(ag.alta)} y tú ${pr(ag.alta)}.</p>`:`<p><b>Meses de demanda alta:</b> ninguno en este período.</p>`}${ag.media.m.length?`<p><b>Demanda media:</b> mercado ${mk(ag.media)}, tú ${pr(ag.media)}.</p>`:`<p><b>Demanda media:</b> ningún mes en este período.</p>`}${ag.baja.m.length?`<p><b>Demanda baja:</b> mercado ${mk(ag.baja)}, tú ${pr(ag.baja)}.</p>`:`<p><b>Demanda baja:</b> ningún mes en este período.</p>`}
+   <p><b>Por día de la semana,</b> la demanda del mercado es alta ${dd2("alta")||"ningún día"}; media ${dd2("media")||"ningún día"}; baja ${dd2("baja")||"ningún día"}.</p>
+   <p>PriceLabs marca como fecha fuerte a futuro del 29 dic al 2 ene, con 45,8% más ocupación que las fechas cercanas.</p></div>
+   <div class="det">«Tú» = Cima Blanca en cada mes del período. Mercado = promedio histórico del mes (temporada).${mp.includes(LAST)?" Último mes incompleto.":""}</div></div>`;}
+  const ks=months(a,b).reverse().filter(k=>k+"-01"<=LASTN);
+  const PHN=matchMedia("(max-width:560px)").matches;
+  if(S.calSig!==a+"|"+b){S.calSig=a+"|"+b;S.calOpen=null;}
+  const calOp=k=>S.calOpen?S.calOpen.has(k):(S.selD&&ks.includes(S.selD.slice(0,7))?k===S.selD.slice(0,7):k===ks[0]);
+  const DN=["Lunes","Martes","Miércoles","Jueves","Viernes","Sábado","Domingo"],dw=DN.map(()=>({v:0,t:0}));
+  {let d=a<MINF?MINF:a;const e=b<CUT?b:CUT;for(;d<=e;d=add(d,1)){if(!CNT.has(d.slice(0,7)))continue;const w=(new Date(d+"T00:00:00Z").getUTCDay()+6)%7;dw[w].t++;if(NIGHT[d])dw[w].v++;}}
+  const dok=dw.reduce((x,y)=>x+y.t,0)>=28,dmx=Math.max(...dw.map(x=>x.t?x.v/x.t:0)),dmn=Math.min(...dw.filter(x=>x.t).map(x=>x.v/x.t));
+  if(dok){const top=dw.map((x,i)=>[x.t?x.v/x.t:0,i]).sort((x,y)=>y[0]-x[0]);
+   h+=`<div class="box" id="j-dow"><h3>Ocupación por día de la semana</h3><p class="hs">Noches vendidas de las disponibles (${B.lbl}). Viernes = la noche que empieza el viernes.</p>
+   <div class="dw" role="list">`+dw.map((x,i)=>{const o=x.t?x.v/x.t:0;return `<div class="dr${o===dmx?" top":""}" role="listitem" aria-label="${DN[i]}: ${pc(o)}, ${x.v} vendidas de ${x.t} disponibles"><span class="dn">${DN[i]}</span><span class="tr"><span class="fl" style="width:${(o*100).toFixed(1)}%"></span></span><span class="dt"><b class="num">${pc(o)}</b> <span class="x">· ${x.v} de ${x.t}</span></span></div>`;}).join("")+`</div>
+   <div class="det">La noche más pedida es la del ${DN[top[0][1]].toLowerCase()} (${pc(top[0][0])}) y la más floja la del ${DN[top[6][1]].toLowerCase()} (${pc(top[6][0])}). Es un solo departamento: una noche cuenta una vez aunque se venda por cualquiera de los 3 anuncios.</div></div>`;}
+  h+=`<div class="box" id="j-cal"><h3>Noche a noche</h3><p class="hs">Cada cuadro es una noche. Toca uno para ver quién durmió.</p>
+   <div class="basesel"><span>Color:</span><div class="seg"><button type="button" data-col="one" aria-pressed="${S.col==="one"}">Un solo color</button><button type="button" data-col="lst" aria-pressed="${S.col==="lst"}">Por anuncio</button></div></div>
+   ${PHN?`<div class="calbar"><button class="link" id="calx" type="button">Abrir todos los meses</button><button class="link" id="calc" type="button">Cerrar todos</button></div>`:""}
+   <div class="cal${PHN?" ph":""}" id="cal">`+ks.map(k=>{
+    const c=agg(k+"-01"<a?a:k+"-01",endM(k)>b?b:endM(k));let cs="";
+    const inC=CNT.has(k),why=inC?"":(k+"-01"<MINF?"datos parciales":endM(k)>CUT?"en curso":"sin año anterior"),nt=inC?"":`<span class="nt" title="${why}: no suma en los números de arriba">${why==="en curso"?"en curso":"no suma"}</span>`;
+    const w0=(new Date(Date.UTC(+k.slice(0,4),+k.slice(5,7)-1,1)).getUTCDay()+6)%7;for(let j=0;j<w0;j++)cs+=`<span class="ce no"></span>`;
+    for(let i=1;i<=dim(k);i++){
+      const d=k+"-"+String(i).padStart(2,"0"),r=NIGHT[d];let cl="",lb="";
+      if(d<MINF){cl="na";lb="sin datos";}
+      else if(d>CUT){cl=r?(r.ci<=TODAY?"ec":"fu")+(S.col==="lst"?" f"+r.l:""):"fr";lb=r?(r.ci<=TODAY?"estadía en curso, aún no cuenta":"reservada, aún no llega"):"por vender";}
+      else{cl=r?"s"+(S.col==="lst"?r.l:0):"lo";lb=r?"vendida":"perdida, pasó sin vender";if(!CNT.has(k))cl+=" xc";}
+      if(d===TODAY)cl+=" hoy";
+      if(d<a||d>b)cl+=" out";
+      else if(d>=MINF){if(d>CUT){r?(r.ci<=TODAY?cc.ec++:cc.fu++):cc.fr++;}else if(CNT.has(k)){r?cc.s++:cc.lo++;}}
+      cs+=`<button type="button" class="ce ${cl}${S.selD===d?" sel":""}" data-d="${d}" ${d<MINF?"tabindex=\"-1\"":""} aria-label="${dShort(d)} ${k.slice(0,4)}: ${lb}${r?", "+esc(r.g)+", "+(LST[r.l]||["sin asignar"])[0]:""}"></button>`;
+    }
+    if(PHN){const o=calOp(k),pt=c.disp?pc(c.occ):"—";return `<div class="mb pm${inC?"":" nc"}"><button type="button" class="mbt" data-cm="${k}" aria-expanded="${o}" aria-controls="cm-${k}" aria-label="${mLong(k)}: ${pt} de ocupación${inC?"":" ("+why+", no suma en los números de arriba)"}. ${o?"Ocultar":"Ver"} noche a noche"><span class="chev" aria-hidden="true">${o?"−":"+"}</span><span class="cm">${cap(mS(k))} ${k.slice(0,4)}</span>${nt}<span class="mbar" aria-hidden="true"><i style="width:${c.disp?(c.occ*100).toFixed(1):0}%"></i></span><span class="cp num">${pt}</span></button><div class="mbody" id="cm-${k}"${o?"":" hidden"}><div class="wd" aria-hidden="true">${["L","M","X","J","V","S","D"].map(x=>`<span>${x}</span>`).join("")}</div><div class="cells">${cs}</div><div class="det cdet" aria-live="polite" hidden></div></div></div>`;}
+    return `<div class="mb${inC?"":" nc"}"><div class="mbh"><span class="cm">${cap(mLong(k).split(" ")[0])} ${k.slice(0,4)}</span>${nt}<span class="cp num">${c.disp?pc(c.occ):"—"}</span></div><div class="wd" aria-hidden="true">${["L","M","X","J","V","S","D"].map(x=>`<span>${x}</span>`).join("")}</div><div class="cells">${cs}</div></div>`;}).join("")+`</div>
+   ${PHN?"":`<div class="det" id="caldet" aria-live="polite">Toca un cuadro para ver el detalle.</div>`}
+   <div class="leg">${S.col==="lst"?`<span><i class="sw-l2"></i>8 pax</span><span><i class="sw-l1"></i>6 pax</span><span><i class="sw-l3"></i>4 pax</span><span>= Vendidas <b class="num" id="lg-s">${fn(cc.s)}</b></span>`:`<span><i class="sw-cu"></i>Vendidas <b class="num" id="lg-s">${fn(cc.s)}</b></span>`}<span><i class="sw-lo"></i>Perdidas <b class="num" id="lg-lo">${fn(cc.lo)}</b></span>${cc.ec?`<span><i class="sw-ec"></i>En curso <b class="num" id="lg-ec">${fn(cc.ec)}</b></span>`:""}<span><i class="sw-fu"></i>Por llegar <b class="num" id="lg-fu">${fn(cc.fu)}</b></span><span><i class="sw-fr"></i>Por vender <b class="num" id="lg-fr">${fn(cc.fr)}</b></span><span>Contorno oscuro: hoy</span></div>
+   ${cntNote(B,CNT,ks,"Sin datos todavía: ")}</div>
+  <details class="how"><summary>Cómo leer esta pantalla</summary><ul>
+   <li><b>Ocupación:</b> noches vendidas ÷ noches disponibles. Cima Blanca es un solo departamento, así que cada noche se cuenta una sola vez aunque se venda por cualquiera de los 3 anuncios.</li>
+   <li><b>Mismas cifras en todo:</b> las tarjetas, el día de la semana y los cuadros del calendario cuentan las mismas noches. Los números de la leyenda del calendario son los de las tarjetas.</li>
+   <li><b>Noches perdidas:</b> las que ya pasaron sin venderse (cuadro rojo con ×); no se pueden recuperar. Incluyen las que tú hayas bloqueado, porque esta pantalla aún no lee los bloqueos.</li>
+   <li><b>En curso:</b> el huésped ya está alojado (cuadro azul rayado). Aún no suma en las noches vendidas; suma cuando pase la noche.</li>
+   <li><b>Por vender:</b> las noches que faltan hasta el fin del período y todavía no tienen reserva.</li>
+   <li><b>Período:</b> «2026» es del 1 de enero al último día con datos. La variación compara contra los mismos días del año anterior; como los datos empiezan el ${dFull(MINF)}, usa solo los días que existen en ambos años.</li>
+   <li><b>Mejor y más flojo:</b> solo cuentan meses completos; el mes en curso no entra.</li></ul></details>`;
+  $("v-occ").innerHTML=h;
+  if(its.length>1){drawOcc();document.querySelectorAll("[data-ov]").forEach(x=>x.onclick=()=>{S.ov=x.dataset.ov;renderOcc();});}
+  document.querySelectorAll("[data-col]").forEach(x=>x.onclick=()=>{S.col=x.dataset.col;renderOcc();});
+  const det=$("caldet");
+  const cdOf=x=>PHN?x.closest(".mb").querySelector(".cdet"):det;
+  document.querySelectorAll(".ce[data-d]").forEach(x=>x.onclick=()=>{
+    const d=x.dataset.d,r=NIGHT[d];document.querySelectorAll(".ce.sel").forEach(y=>y.classList.remove("sel"));x.classList.add("sel");S.selD=d;
+    if(PHN)document.querySelectorAll(".cdet").forEach(y=>y.hidden=true);
+    const t=cdOf(x);t.innerHTML=calTxt(d,r);t.hidden=false;});
+  if(S.selD){const sx=$("cal").querySelector(`[data-d="${S.selD}"]`);if(sx){const t=cdOf(sx);if(t&&(!PHN||!sx.closest(".mbody").hidden)){t.innerHTML=calTxt(S.selD,NIGHT[S.selD]);t.hidden=false;}}}
+  if(PHN){
+    const setO=(k,o)=>{const b=$("cm-"+k),t=document.querySelector(`[data-cm="${k}"]`);b.hidden=!o;t.setAttribute("aria-expanded",o);t.querySelector(".chev").textContent=o?"−":"+";};
+    document.querySelectorAll("[data-cm]").forEach(x=>x.onclick=()=>{const k=x.dataset.cm,o=$("cm-"+k).hidden;
+      if(!S.calOpen)S.calOpen=new Set(ks.filter(calOp));
+      o?S.calOpen.add(k):S.calOpen.delete(k);setO(k,o);});
+    $("calx").onclick=()=>{S.calOpen=new Set(ks);ks.forEach(k=>setO(k,true));};
+    $("calc").onclick=()=>{S.calOpen=new Set();ks.forEach(k=>setO(k,false));};
+  }
+  document.querySelectorAll("#jump [data-j]").forEach(x=>{const t=$(x.dataset.j);if(!t){x.remove();return;}x.onclick=()=>t.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth",block:"start"});});
+}
+function calTxt(d,r){
+  const t=`<b>${dFull(d)}</b> · `;
+  if(d<MINF)return t+"antes de que empiecen los datos";
+  if(!r)return t+(d>CUT?"por vender":"perdida, pasó sin vender");
+  const n=dd(r.ci,d)+1;
+  return t+`${esc(r.g)} · anuncio de ${(LST[r.l]||["sin asignar"])[0]} · noche ${n} de ${r.nc} · ${d>CUT?(r.ci<=TODAY?"estadía en curso, aún no cuenta":"reservada, aún no llega"):"ADR ajustado "+fm(r.aj)}`;
+}
+
+/* ===== Ocupación por mes: tres formas de verlo ===== */
+let OCC_ITS=[];
+const ndD=it=>(it.ok&&it.p&&it.p.disp===it.c.disp)?it.c.v-it.p.v:null;
+const nN=d=>Math.abs(d)+(Math.abs(d)===1?" noche":" noches");
+const ndT=it=>{const d=ndD(it);return d==null?"":d===0?"las mismas noches":nN(d)+(d>0?" más":" menos");};
+const ndS=it=>{const d=ndD(it);return d==null?"":d===0?"= noches":(d>0?"+":"−")+nN(d);};
+const ndChip=it=>{const d=ndD(it);return d==null?"":`<span class="dl ${d>0?"up":d<0?"dn":""}"><span aria-hidden="true">${d>0?"▲":d<0?"▼":"•"}</span> ${ndT(it)}</span>`;};
+const occTip=it=>`<b>${mLong(it.k)}</b> · ${pc(it.cur)} ocupado (${it.c.v} vendidas de ${it.c.disp} disponibles${it.part?", mes incompleto":""})${it.ok?` · año anterior ${pc(it.prev)} (${it.p.v} vendidas de ${it.p.disp} disponibles) · ${chipTxt(it.cur,it.prev,"pts")}${ndT(it)?" · "+ndT(it):""}`:" · sin año anterior comparable"}`;
+const plain=h=>h.replace(/<[^>]+>/g,"");
+const ttipHTML=it=>`<b>${mLong(it.k)}</b><span class="tv num">${pc(it.cur)}</span><span class="ts">${it.c.v} vendidas de ${it.c.disp} disponibles${it.part?" · mes incompleto":""}</span>${it.ok?`<span class="ts">Año anterior: ${pc(it.prev)} · ${it.p.v} vendidas de ${it.p.disp} disponibles</span><span class="tch">${ndChip(it)}${chip(it.cur,it.prev,"pts")}</span>`:`<span class="ts">Sin año anterior comparable</span>`}`;
+function drawOcc(){
+  const box=$("occchart");if(!box)return;const its=OCC_ITS,sel=S.sel.occ;
+  const sc=box.querySelector(".bwrap"),sl=sc?sc.scrollLeft:0;
+  let h="",leg="";
+  if(S.ov==="lista"){
+    h=`<div class="lrows">`+its.slice().reverse().map(it=>{
+      const tip=occTip(it),cmpH=it.ok?chip(it.cur,it.prev,"pts"):`<span class="mut">sin comparación</span>`;
+      return `<button type="button" class="lr${it.part?" part":""}${sel===it.k?" on":""}" data-k="${it.k}" aria-label="${esc(plain(tip))}"><span class="lm">${cap(mS(it.k))} ${it.k.slice(0,4)}${it.part?`<small>mes incompleto</small>`:""}</span><span class="lb"><i class="lcu" style="width:${Math.max(it.cur*100,1)}%"></i>${it.ok?`<i class="lgh" style="width:${Math.max(it.prev*100,1)}%"></i>`:""}</span><span class="lv num"><b>${Math.round(it.cur*100)}%</b>${cmpH}${it.ok?`<small class="nd">${+it.k.slice(0,4)-1}: ${Math.round(it.prev*100)}%</small>${ndS(it)?`<small class="nd">${ndS(it)}</small>`:""}`:""}</span></button>`;}).join("")+`</div>`;
+    leg=`<div class="leg"><span><i class="sw-cu"></i>Este período</span><span><i class="sw-gh"></i>Año anterior (gris)</span><span><i class="sw-pt"></i>Mes incompleto</span></div>`;
+  }else if(S.ov==="lineas"){
+    const largo=its.length>13;
+    h=linesSVG(largo?its.map(x=>({...x,prev:null,ok:false})):its,sel);
+    leg=`<div class="leg"><span><i class="sw-ln"></i>${largo?"Ocupación de cada mes":"Este período"}</span>${largo?"":`<span><i class="sw-ls"></i>Año anterior</span>`}<span><i class="sw-ho"></i>Mes incompleto</span></div>`;
+  }else{
+    h=bars("occ",its,1,v=>v==null?"":Math.round(v*100)+"%",occTip);leg=legBars;
+  }
+  box.innerHTML=h;
+  const ex=[...its].reverse().find(x=>x.ok&&x.cur!=null),dpt=ex?(ex.cur-ex.prev)*100:0,hayP=its.some(x=>x.part);
+  $("occleg").innerHTML=leg+(ex?`<div class="det"><b>pts</b> = puntos de ocupación: la resta de dos %. Ej.: ${mLong(ex.k)} ${pc(ex.cur)} − ${mLong(shY(ex.k+"-01").slice(0,7))} ${pc(ex.prev)} = ${dpt>=0?"+":"−"}${f1(Math.abs(dpt))} pts.${hayP?` Mes incompleto: cuenta hasta el ${cutTxt()}.`:""}</div>`:"");
+  const it0=its.find(x=>x.k===sel);$("occdet").innerHTML=it0?occTip(it0):"Toca un mes para ver el detalle.";
+  const pick=k=>{S.sel.occ=k;drawOcc();};
+  box.querySelectorAll("[data-k]").forEach(x=>{x.onclick=()=>pick(x.dataset.k);if(x.tagName!=="BUTTON")x.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();pick(x.dataset.k);}};});
+  const sc2=box.querySelector(".bwrap");if(sc2)sc2.scrollLeft=sl;
+  if(S.ov==="lineas"){
+    const svg=box.querySelector("svg"),tip=document.createElement("div"),gl=svg.querySelector(".hvg"),dt=svg.querySelector(".hvd");
+    tip.className="ttip";tip.hidden=true;tip.setAttribute("aria-hidden","true");box.appendChild(tip);
+    const show=r=>{const it=OCC_ITS.find(x=>x.k===r.dataset.k);if(!it)return;const cx=+r.dataset.cx,cy=+r.dataset.cy;
+      tip.innerHTML=ttipHTML(it);tip.hidden=false;
+      const w=tip.offsetWidth,hh=tip.offsetHeight,bw=box.clientWidth;
+      let l=cx+16;if(l+w>bw)l=cx-w-16;if(l<0)l=Math.max(0,Math.min(cx-w/2,bw-w));
+      const so=svg.getBoundingClientRect().top-box.getBoundingClientRect().top;
+      let t=cy+so-hh/2;t=Math.max(so,Math.min(t,so+svg.getBoundingClientRect().height-hh-4));
+      tip.style.left=l+"px";tip.style.top=t+"px";
+      gl.setAttribute("x1",cx);gl.setAttribute("x2",cx);gl.style.display="";dt.setAttribute("cx",cx);dt.setAttribute("cy",cy);dt.style.display="";};
+    const hide=()=>{tip.hidden=true;gl.style.display="none";dt.style.display="none";};
+    box.querySelectorAll(".hit").forEach(r=>{r.addEventListener("mouseenter",()=>show(r));r.addEventListener("mousemove",()=>show(r));r.addEventListener("mouseleave",hide);r.addEventListener("focus",()=>show(r));r.addEventListener("blur",hide);});
+    svg.addEventListener("mouseleave",hide);
+  }
+}
+function linesSVG(its,sel){
+  const W=Math.max(300,Math.round($("occchart").clientWidth||340)),H=240,L=36,R=10,T=20,B=42,pw=W-L-R,ph=H-T-B,n=its.length,cw=pw/n;
+  const X=i=>L+cw*(i+.5),Y=v=>T+ph*(1-Math.min(Math.max(v,0),1));
+  let g="";
+  [0,.25,.5,.75,1].forEach(v=>{g+=`<line x1="${L}" x2="${W-R}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" class="gl${v===0?" base":""}"/>`;if(v===0||v===.5||v===1)g+=`<text x="${L-6}" y="${(Y(v)+4).toFixed(1)}" class="ax" text-anchor="end">${v*100}%</text>`;});
+  const path=key=>{let d="",pen=false;its.forEach((it,i)=>{const v=it[key];if(v==null){pen=false;return;}d+=(pen?"L":"M")+X(i).toFixed(1)+" "+Y(v).toFixed(1);pen=true;});return d;};
+  const si=its.findIndex(x=>x.k===sel);
+  if(si>=0)g+=`<line class="gd" x1="${X(si).toFixed(1)}" x2="${X(si).toFixed(1)}" y1="${T}" y2="${T+ph}"/>`;
+  g+=`<path class="lp" d="${path("prev")}"/>`;
+  its.forEach((it,i)=>{if(it.prev!=null)g+=`<circle class="pv" cx="${X(i).toFixed(1)}" cy="${Y(it.prev).toFixed(1)}" r="2.6"/>`;});
+  g+=`<path class="ln" d="${path("cur")}"/>`;
+  its.forEach((it,i)=>{g+=`<circle class="dt${it.part?" part":""}${i===si?" big":""}" cx="${X(i).toFixed(1)}" cy="${Y(it.cur).toFixed(1)}" r="${i===si?6:4.2}"/>`;});
+  // etiquetas selectivas: máximo, mínimo y último (sin pisarse)
+  const mx=its.reduce((a,b,i)=>b.cur>its[a].cur?i:a,0),mn=its.reduce((a,b,i)=>b.cur<its[a].cur?i:a,0),keep=[];
+  [mx,mn,its.length-1].concat(si>=0?[si]:[]).forEach(i=>{if(!keep.some(k=>Math.abs(k-i)<=1&&k!==i||k===i))keep.push(i);});
+  keep.forEach(i=>{const y=Y(its[i].cur),up=y-T>16;g+=`<text class="vt" x="${X(i).toFixed(1)}" y="${(up?y-10:y+19).toFixed(1)}">${Math.round(its[i].cur*100)}%</text>`;});
+  const st=cw<22?2:1;
+  its.forEach((it,i)=>{if(i%st===0){g+=`<text class="xl" x="${X(i).toFixed(1)}" y="${H-B+16}" text-anchor="middle"${cw<30?` style="font-size:10px"`:""}>${mS(it.k)}</text>`;if(i===0||it.k.slice(5)==="01")g+=`<text class="xy" x="${X(i).toFixed(1)}" y="${H-B+30}" text-anchor="middle">${it.k.slice(0,4)}</text>`;}});
+  g+=`<line class="gd hvg" style="display:none" x1="0" x2="0" y1="${T}" y2="${T+ph}"/><circle class="dt big hvd" style="display:none" cx="0" cy="0" r="6.5"/>`;
+  its.forEach((it,i)=>{g+=`<rect class="hit" data-k="${it.k}" data-cx="${X(i).toFixed(1)}" data-cy="${Y(it.cur).toFixed(1)}" x="${(L+cw*i).toFixed(1)}" y="${T-8}" width="${cw.toFixed(1)}" height="${ph+B+8}" tabindex="0" role="button" aria-label="${esc(plain(occTip(it)))}"/>`;});
+  return `<svg class="occsvg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="group" aria-label="Ocupación por mes, este período contra el año anterior">${g}</svg>`;
+}
+let rzT=0;addEventListener("resize",()=>{clearTimeout(rzT);rzT=setTimeout(()=>{if(S.tab==="occ"&&S.ov==="lineas"&&$("occchart"))drawOcc();if(S.tab==="ind"&&$("revchart"))drawRev();},120);});
+let REV_ITS=[],REV_BN="";
+const niceTop=m=>{const st=m<=20?5:m<=50?10:m<=100?20:50;return Math.max(st,Math.ceil(m/st)*st);};
+const revTxt=it=>`<b>${mLong(it.k)}</b> · RevPAR ${REV_BN} ${fm(it.cur)} (${it.c.v} vendidas de ${it.c.disp} disponibles${it.part?", mes incompleto":""})${it.ok?` · año anterior ${fm(it.prev)} · ${chipTxt(it.cur,it.prev,"pct")}`:" · sin año anterior comparable"}`;
+const revTip=it=>`<b>${mLong(it.k)}</b><span class="tv num">${fm(it.cur)}</span><span class="ts">RevPAR ${REV_BN} · ${it.c.v} vendidas de ${it.c.disp} disponibles${it.part?" · mes incompleto":""}</span>${it.ok?`<span class="ts">Año anterior: ${fm(it.prev)}</span><span class="tch">${chip(it.cur,it.prev,"pct")}</span>`:`<span class="ts">Sin año anterior comparable</span>`}`;
+function revSVG(its,sel,an){
+  const W=Math.max(300,Math.round($("revchart").clientWidth||340)),H=240,L=40,R=10,T=20,B=42,pw=W-L-R,ph=H-T-B,n=its.length,cw=pw/n;
+  const mxv=Math.max(1,...its.map(i=>Math.max(i.cur||0,i.prev||0))),top=niceTop(mxv);
+  const X=i=>L+cw*(i+.5),Y=v=>T+ph*(1-Math.min(Math.max(v/top,0),1));
+  let g=`<defs><linearGradient id="revg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--acc);stop-opacity:.24"/><stop offset="1" style="stop-color:var(--acc);stop-opacity:0"/></linearGradient></defs>`;
+  [0,.25,.5,.75,1].forEach(v=>{g+=`<line x1="${L}" x2="${W-R}" y1="${Y(v*top).toFixed(1)}" y2="${Y(v*top).toFixed(1)}" class="gl${v===0?" base":""}"/>`;if(v===0||v===.5||v===1)g+=`<text x="${L-6}" y="${(Y(v*top)+4).toFixed(1)}" class="ax" text-anchor="end">$${Math.round(v*top)}</text>`;});
+  const runs=key=>{const r=[];let c=[];its.forEach((it,i)=>{const v=it[key];if(v==null){if(c.length)r.push(c);c=[];return;}c.push([X(i),Y(v)]);});if(c.length)r.push(c);return r;};
+  const line=r=>r.map(c=>"M"+c.map(q=>q[0].toFixed(1)+" "+q[1].toFixed(1)).join("L")).join("");
+  const si=its.findIndex(x=>x.k===sel);
+  if(si>=0)g+=`<line class="gd" x1="${X(si).toFixed(1)}" x2="${X(si).toFixed(1)}" y1="${T}" y2="${T+ph}"/>`;
+  const cr=runs("cur"),yb=(T+ph).toFixed(1);
+  g+=`<path class="ar" fill="url(#revg)" d="${cr.filter(c=>c.length>1).map(c=>"M"+c[0][0].toFixed(1)+" "+yb+"L"+c.map(q=>q[0].toFixed(1)+" "+q[1].toFixed(1)).join("L")+"L"+c[c.length-1][0].toFixed(1)+" "+yb+"Z").join("")}"/>`;
+  g+=`<path class="lp" d="${line(runs("prev"))}"/>`;
+  its.forEach((it,i)=>{if(it.prev!=null)g+=`<circle class="pv" cx="${X(i).toFixed(1)}" cy="${Y(it.prev).toFixed(1)}" r="2.6"/>`;});
+  g+=`<path class="ln" pathLength="1" d="${line(cr)}"/>`;
+  its.forEach((it,i)=>{if(it.cur==null)return;g+=`<circle class="dt${it.part?" part":""}${i===si?" big":""}" style="--i:${i}" cx="${X(i).toFixed(1)}" cy="${Y(it.cur).toFixed(1)}" r="${i===si?6:(n>14?3.4:4.2)}"/>`;});
+  const ok=its.map((x,i)=>i).filter(i=>its[i].cur!=null);
+  const mx=ok.reduce((a,i)=>its[i].cur>its[a].cur?i:a,ok[0]),mn=ok.reduce((a,i)=>its[i].cur<its[a].cur?i:a,ok[0]),keep=[];
+  [mx,mn,ok[ok.length-1]].concat(si>=0?[si]:[]).forEach(i=>{if(!keep.some(k=>Math.abs(k-i)<=1&&k!==i||k===i))keep.push(i);});
+  keep.forEach(i=>{const y=Y(its[i].cur),up=y-T>16;g+=`<text class="vt" x="${X(i).toFixed(1)}" y="${(up?y-10:y+19).toFixed(1)}">$${Math.round(its[i].cur)}</text>`;});
+  const st=cw<22?2:1;
+  its.forEach((it,i)=>{if(i%st===0){g+=`<text class="xl" x="${X(i).toFixed(1)}" y="${H-B+16}" text-anchor="middle"${cw<30?` style="font-size:10px"`:""}>${mS(it.k)}</text>`;if(i===0||it.k.slice(5)==="01")g+=`<text class="xy" x="${X(i).toFixed(1)}" y="${H-B+30}" text-anchor="middle">${it.k.slice(0,4)}</text>`;}});
+  g+=`<line class="gd hvg" style="display:none" x1="0" x2="0" y1="${T}" y2="${T+ph}"/><circle class="dt big hvd" style="display:none" cx="0" cy="0" r="6.5"/>`;
+  its.forEach((it,i)=>{if(it.cur==null)return;g+=`<rect class="hit" data-k="${it.k}" data-cx="${X(i).toFixed(1)}" data-cy="${Y(it.cur).toFixed(1)}" x="${(L+cw*i).toFixed(1)}" y="${T-8}" width="${cw.toFixed(1)}" height="${ph+B+8}" tabindex="0" role="button" aria-label="${esc(plain(revTxt(it)))}"/>`;});
+  return `<svg class="occsvg${an?" an":""}" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="group" aria-label="RevPAR por mes, este período contra el año anterior" data-l="${L}" data-cw="${cw}">${g}</svg>`;
+}
+function drawRev(){
+  const box=$("revchart");if(!box)return;const its=REV_ITS,an=S.revAnim;S.revAnim=false;
+  box.innerHTML=revSVG(its,S.sel.rev,an);
+  const det=$("revdet"),it0=its.find(x=>x.k===S.sel.rev);det.innerHTML=it0?revTxt(it0):"Toca un punto para ver el detalle.";
+  const svg=box.querySelector("svg"),L=+svg.dataset.l,cw=+svg.dataset.cw,tip=document.createElement("div"),gl=svg.querySelector(".hvg"),dt=svg.querySelector(".hvd");
+  tip.className="ttip";tip.hidden=true;tip.setAttribute("aria-hidden","true");box.appendChild(tip);
+  const hits=[...svg.querySelectorAll(".hit")];
+  const show=r=>{const it=its.find(x=>x.k===r.dataset.k);if(!it)return;const cx=+r.dataset.cx,cy=+r.dataset.cy;
+    tip.innerHTML=revTip(it);tip.hidden=false;
+    const w=tip.offsetWidth,hh=tip.offsetHeight,bw=box.clientWidth;
+    let l=cx+16;if(l+w>bw)l=cx-w-16;if(l<0)l=Math.max(0,Math.min(cx-w/2,bw-w));
+    const so=svg.getBoundingClientRect().top-box.getBoundingClientRect().top;
+    let t=cy+so-hh/2;t=Math.max(so,Math.min(t,so+svg.getBoundingClientRect().height-hh-4));
+    tip.style.left=l+"px";tip.style.top=t+"px";
+    gl.setAttribute("x1",cx);gl.setAttribute("x2",cx);gl.style.display="";dt.setAttribute("cx",cx);dt.setAttribute("cy",cy);dt.style.display="";};
+  const hide=()=>{tip.hidden=true;gl.style.display="none";dt.style.display="none";};
+  const near=e=>{const x=e.clientX-svg.getBoundingClientRect().left,i=Math.round((x-L)/cw-.5);return hits.reduce((a,h)=>Math.abs(+h.dataset.cx-(L+cw*(i+.5)))<Math.abs(+a.dataset.cx-(L+cw*(i+.5)))?h:a,hits[0]);};
+  const pick=k=>{S.sel.rev=k;drawRev();};
+  svg.addEventListener("pointermove",e=>show(near(e)));
+  svg.addEventListener("pointerleave",hide);
+  svg.addEventListener("pointerup",e=>{if(e.pointerType==="touch"){hide();}});
+  svg.addEventListener("click",e=>pick(near(e).dataset.k));
+  hits.forEach(r=>{r.addEventListener("focus",()=>show(r));r.addEventListener("blur",hide);r.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();pick(r.dataset.k);}});});
+}
+function resPer(a,b){return DATA.filter(r=>r.ci>=a&&r.ci<=b&&r.ci<=TODAY&&r.nc>0);}
+function renderInd(){
+  const [a,b]=win(),o=agg(a,b),B=cmpBase(a,b),p=B.p,okP=B.kind==="cmp";
+  const rs=resPer(a,b),rsB=rs,rsT=rs,rpB=okP?resPer(B.p0,B.pb):[];
+  const est=x=>x.length?x.reduce((s,r)=>s+r.nc,0)/x.length:null;
+  const ant=x=>med(x.filter(r=>r.fr).map(r=>dd(r.fr,r.ci)));
+  const hechas=(x,y)=>x>y?[]:DATA.filter(r=>r.fr&&!r.x&&r.fr>=x&&r.fr<=y&&r.fr<=TODAY);
+  const kh=hechas(a,B.bR),khT=kh,kp=okP?hechas(B.p0,B.pb):[];
+  const nk=kh.reduce((s,r)=>s+r.n,0);
+  const lp=rs.reduce((s,r)=>s+r.lp,0),lm=rs.reduce((s,r)=>s+r.lim,0),bajo=rs.filter(r=>r.lp<r.lim).length;
+  const bases=[["PriceLabs","Lo que pagó el huésped por la noche, sin la limpieza","pl"],["AirDNA","Pago neto al anfitrión más extras, con la limpieza adentro","ad"],["Ajustado","Pago neto menos el costo real de limpieza. Es el tuyo","aj"]];
+  const base=S.base,bn=bases.find(x=>x[2]===base)[0];
+  const its=monthItems(a,b,"rev_"+base),mx=Math.max(1,...its.map(i=>Math.max(i.cur||0,i.prev||0)))*1.15;
+  let h=`<div class="sec"><h2>Ritmo de reservas</h2><p>Cómo reservan.</p></div>${perNote(B)}
+  <div class="tiles t3">
+   ${card("Estadía media",rsB.length?f1(est(rsB))+" noches":"—","Por reserva",rpB.length&&rsT.length?cmpY(est(rsT),est(rpB),"pct",true,f1(est(rpB))+" noches",B.pr):noCmp(B))}
+   ${card("Ventana de reserva",ventG(ant(rsB)),"Días antes de llegar",rpB.length&&rsT.length?cmpY(ant(rsT),ant(rpB),"pct",true,ventG(ant(rpB)),B.pr):noCmp(B))}
+   ${card("Reservas hechas",fn(kh.length),`${fn(nk)} ${nk===1?"noche":"noches"}`,okP?cmpY(khT.length,kp.length,"absp",false,fn(kp.length),B.pr):noCmp(B))}
+  </div>
+  <div class="sec"><h2>Precio por noche</h2><p>Tres formas de medir. ${B.lbl}${okP?`, contra ${B.pr.t}`:". Sin año anterior para comparar"}.</p></div>
+  <div class="box bases" role="table" aria-label="Precio por noche según cada base">
+   <div class="gr gh" role="row"><div role="columnheader" class="rl"><span class="sr">Medida</span></div>${bases.map(([n,d,k])=>`<div role="columnheader" class="c${k==="aj"?" me":""}"><b>${n}</b><small class="lg">${d}</small><small class="sh">${{pl:"sin limpieza",ad:"con limpieza",aj:"el tuyo"}[k]}</small></div>`).join("")}</div>
+   <div class="gr" role="row"><div role="rowheader" class="rl"><b>ADR</b><small>por noche vendida</small></div>${bases.map(([n,d,k])=>`<div role="cell" class="c bv num${k==="aj"?" me":""}">${fm(B.c["adr_"+k])}</div>`).join("")}</div>
+   <div class="gr" role="row"><div role="rowheader" class="rl"><b>RevPAR</b><small>por noche disponible</small></div>${bases.map(([n,d,k])=>`<div role="cell" class="c bv num${k==="aj"?" me":""}">${fm(B.c["rev_"+k])}</div>`).join("")}</div>
+   <div class="gr" role="row"><div role="rowheader" class="rl"><b>ADR</b><small>${okP?`(${B.yc} vs ${B.yp})`:"(sin comparación)"}</small></div>${bases.map(([n,d,k])=>`<div role="cell" class="c${k==="aj"?" me":""}">${okP&&chip(B.cT["adr_"+k],p["adr_"+k],"pct")?chip(B.cT["adr_"+k],p["adr_"+k],"pct")+`<small class="bdp num">${B.yp}: ${fm(p["adr_"+k])}</small>`:"—"}</div>`).join("")}</div>
+  </div>
+  <div class="box"><h3>RevPAR por mes</h3><p class="hs">Ingreso por noche disponible (ADR × ocupación). Pasa el cursor o desliza por la línea.</p>
+   <div class="basesel"><span>Base:</span><div class="seg">${bases.map(([n,d,k])=>`<button type="button" data-base="${k}" aria-pressed="${base===k}">${n}</button>`).join("")}</div></div>
+   ${its.length>1?`<div id="revchart"></div><div class="det" id="revdet" aria-live="polite">Toca un punto para ver el detalle.</div><div class="leg"><span><i class="sw-ln"></i>Este período</span><span><i class="sw-ls"></i>Año anterior</span><span><i class="sw-ho"></i>Mes incompleto</span></div>`:`<div class="det">Elige un período de 2 meses o más para ver la serie mensual.</div>`}
+  </div>
+  <div class="sec"><h2>Limpieza</h2><p>Lo cobrado frente al costo real.</p></div>
+  <div class="tiles t3">
+   ${card("Limpieza cobrada",fm(lp),"Cobrado al huésped")}
+   ${card("Costo real de limpieza",fm(lm),"Según Parámetros")}
+   ${card("Margen de limpieza",fm(lp-lm),bajo?`${bajo} ${bajo===1?"cobró":"cobraron"} menos que el costo`:"Todas cubren el costo")}
+  </div>
+  <div class="box"><h3>¿Con cuánta anticipación reservan?</h3><p class="hs" id="hhs">Reservas del período según los días entre reservar y llegar.</p><div class="basesel"><span>Anuncio:</span><div class="seg" id="hseg" role="group" aria-label="Filtrar por anuncio"></div></div><div class="basesel"><span>Mes:</span><div class="seg" id="hmseg" role="group" aria-label="Ver la anticipación de un mes"></div></div><div class="hist" id="hist"></div></div>
+  <div class="sec"><h2>Noches perdidas entre estadías</h2><p>Huecos de 1 o 2 noches entre dos reservas. Difíciles de vender.</p></div>
+  <div class="tiles t3" id="gtiles"></div>
+  <div class="box" id="gbox"></div>
+  <details class="how"><summary>Cómo leer esta pantalla</summary><ul>
+   <li><b>PriceLabs:</b> lo que pagó el huésped por la noche, sin la limpieza. <b>AirDNA:</b> pago neto al anfitrión más extras, con la limpieza adentro. <b>Ajustado:</b> pago neto menos el costo real de limpieza; es el tuyo.</li>
+   <li><b>ADR:</b> precio promedio por noche vendida. <b>RevPAR:</b> ingreso por noche disponible, o sea ADR × ocupación.</li>
+   <li><b>Ajustado:</b> es tu base. Resta la comisión de Airbnb y el costo real de limpieza.</li>
+   <li><b>Reservas hechas:</b> las que se hicieron en el período, por fecha de reserva (no de llegada). Es el «pick up». Sirve para ver si el ritmo de ventas sube o baja.</li>
+   <li><b>Período:</b> «2026» es del 1 de enero al último día con datos. La variación compara contra los mismos días del año anterior y, como los datos empiezan el ${dFull(MINF)}, usa solo los días que existen en ambos años.</li>
+   <li><b>Anuncio:</b> el título «Cumbre Blanca Piscina Gigante BBQ &amp; Fogata» se cuenta como 4 pax, aunque el maestro lo tiene en 8 pax.</li>
+   <li><b>Noches perdidas entre estadías:</b> huecos de 1 o 2 noches entre dos reservas. Son parte de las noches perdidas de Ocupación y cuentan el mismo período. Pueden incluir noches que tú bloqueaste.</li></ul></details>`;
+  $("v-ind").innerHTML=h;
+  if(its.length>1){REV_ITS=its;REV_BN=bn;S.revAnim=true;drawRev();}
+  document.querySelectorAll("[data-base]").forEach(x=>x.onclick=()=>{S.base=x.dataset.base;renderInd();});
+  // histograma de anticipación, con selector por anuncio
+  const bk=[["Mismo día",0,0],["1 a 3 días",1,3],["4 a 7 días",4,7],["8 a 14 días",8,14],["15 a 30 días",15,30],["31 a 60 días",31,60],["Más de 60 días",61,9e3]];
+  const conFr=rs.filter(r=>r.fr);
+  const hKs=r=>r.ci.slice(0,7),hD0=(DATA.filter(r=>r.fr&&r.nc>0).map(r=>r.ci).sort()[0]||MINF).slice(0,7),hMin=hD0,hMax=TODAY.slice(0,7);window.HMR=[hMin,hMax];
+  /* el selector de arriba manda: si cambia el período, el mes de este cuadro vuelve a «Período». Desde aquí se puede ir a cualquier mes con datos */
+  {const hs=a+"|"+b;if(S.hSig!==hs){S.hSig=hs;S.hMes=null;}if(S.hMes&&(S.hMes<hMin||S.hMes>hMax))S.hMes=null;}
+  const hNx=(k,d)=>{let y=+k.slice(0,4),m=+k.slice(5,7)+d;while(m>12){m-=12;y++;}while(m<1){m+=12;y--;}return y+"-"+String(m).padStart(2,"0");};
+  const hDef=()=>{let k=(b<TODAY?b:TODAY).slice(0,7);if(endM(k)>CUT)k=hNx(k,-1);return k<hMin?hMin:k>hMax?hMax:k;};
+  const hMes=k=>DATA.filter(r=>r.fr&&r.nc>0&&r.ci<=TODAY&&hKs(r)===k);
+  const drawHist=()=>{
+    const km=S.hMes,src=km?hMes(km):conFr;
+    const sel=S.hAn,base=sel==="all"?src:src.filter(r=>String(r.l)===sel),ws=base.map(r=>dd(r.fr,r.ci)),tot=ws.length;
+    $("hhs").textContent=km?`Reservas que llegaron en ${mLong(km)}, según los días entre reservar y llegar.`:"Reservas del período según los días entre reservar y llegar.";
+    $("hseg").innerHTML=[["all","Todos",src.length],["3","4 pax",src.filter(r=>r.l===3).length],["1","6 pax",src.filter(r=>r.l===1).length],["2","8 pax",src.filter(r=>r.l===2).length],...(src.some(r=>!r.l)?[["0","Sin asignar",src.filter(r=>!r.l).length]]:[])].map(([k,l,n])=>`<button type="button" data-an="${k}" aria-pressed="${sel===k}"${n?"":` class="z"`}>${l} <span class="nn">${n}</span></button>`).join("");
+    $("hseg").querySelectorAll("[data-an]").forEach(b=>b.onclick=()=>{S.hAn=b.dataset.an;drawHist();});
+    const CVh=`<svg class="cv" width="10" height="6" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+    $("hmseg").innerHTML=`<button type="button" data-hm="all" aria-pressed="${!km}">Período</button><button type="button" class="st" data-hs="-1" aria-label="Mes anterior" ${km&&km<=hMin?"disabled":""}>‹</button><button type="button" class="mlb" id="hmlb" aria-pressed="${!!km}" aria-haspopup="dialog" aria-label="${km?"Mes: "+mLong(km)+". Toca para elegir otro":"Elegir un mes"}">${km?cap(mS(km))+" "+km.slice(0,4):"Por mes"}${CVh}</button><button type="button" class="st" data-hs="1" aria-label="Mes siguiente" ${km&&km>=hMax?"disabled":""}>›</button>`;
+    $("hmlb").onclick=e=>{e.stopPropagation();dpOpen("hm");};
+    $("hmseg").querySelector('[data-hm="all"]').onclick=()=>{dpClose();S.hMes=null;drawHist();};
+    $("hmseg").querySelectorAll("[data-hs]").forEach(x=>x.onclick=()=>{const d=+x.dataset.hs;dpClose();S.hMes=km?hNx(km,d):hDef();drawHist();const f=$("hmseg").querySelector(`[data-hs="${d}"]:not(:disabled)`)||$("hmlb");if(f)f.focus({preventScroll:true});});
+    const quien=sel==="all"?"":`En el anuncio de ${(LST[sel]||["sin asignar"])[0]}: `;
+    let extra="";
+    if(km){if(endM(km)>CUT)extra=" Mes en curso: todavía suma reservas.";else{const kp=hNx(km,-1),pw=(kp<hMin?[]:hMes(kp).filter(r=>sel==="all"||String(r.l)===sel)).map(r=>dd(r.fr,r.ci));if(pw.length)extra=` Mes anterior (${cap(mS(kp))}): mediana ${ventG(med(pw))}.`;}}
+    $("hist").innerHTML=tot?bk.map(([l,x,y])=>{const n=ws.filter(w=>w>=x&&w<=y).length,pp=n/tot;return `<div class="hrow"><span>${l}</span><span class="hb" aria-hidden="true"><i style="width:${Math.max(pp*100,n?1.5:0)}%"></i></span><span class="hv num">${n} · ${Math.round(pp*100)}%</span></div>`;}).join("")+`<div class="det">${quien}${quien?"m":"M"}ediana ${ventG(med(ws))}. ${Math.round(100*ws.filter(w=>w<=7).length/tot)}% reserva con una semana o menos de anticipación. Base: ${tot} ${tot===1?"reserva":"reservas"}.${extra}</div>`:`<div class="det">${sel==="all"?(km?`No hay reservas que llegaran en ${mLong(km)}.`:"No hay reservas con fecha de reserva en este período."):`No hay reservas del anuncio de ${(LST[sel]||["sin asignar"])[0]} ${km?"que llegaran en "+mLong(km):"en este período"}.`}</div>`;
+  };
+  window.hmDraw=drawHist;drawHist();
+  // noches perdidas entre estadías: solo los meses que cuentan arriba, para que sumen con Ocupación
+  const CN=cntSet(B,a,b);
+  const gOf=(set,x,y)=>huecos(x,y).filter(g=>{for(let i=0;i<g.n;i++)if(!set.has(add(g.d,i).slice(0,7)))return false;return true;});
+  const gs=gOf(CN,a,b),nn=gs.reduce((t,g)=>t+g.n,0),Lt=B.c.disp-B.c.v;
+  const gpv=okP?gOf(new Set(months(B.p0,B.pb)),B.p0,B.pb):[],np=gpv.reduce((t,g)=>t+g.n,0),nnT=nn;
+  const adrG=B.c.adr_aj||0,n1=gs.filter(g=>g.n===1).length,n2=gs.filter(g=>g.n===2).length;
+  const gch=okP?(()=>{const h=chip(nnT,np,"absp",false,true);return h?`<div class="cmp">${h}<span>vs <b class="num">${fn(np)}</b> ${B.pr.yr?"en "+B.pr.yr:"un año antes"}</span></div><div class="cmpr">${B.pr.t}</div>`:"";})():noCmp(B);
+  $("gtiles").innerHTML=card("Noches perdidas en huecos",fn(nn),`${fn(gs.length)} ${gs.length===1?"hueco":"huecos"} de 1 o 2 noches`,gch)
+    +card("Ingreso perdido",fm(nn*adrG,0),`A tu ADR ajustado de ${fm(adrG)}`)
+    +card("Del total perdido",Lt>0?pc(nn/Lt):"—",`${fn(nn)} de ${fn(Lt)} noches perdidas`);
+  const sig=a+"|"+b;if(S.gapSig!==sig){S.gapSig=sig;S.gk=null;}
+  const night=[];gs.forEach(g=>{for(let i=0;i<g.n;i++)night.push({d:add(g.d,i),n:g.n,g});});
+  const kM=[...CN].filter(k=>k+"-01"<=CUT).sort().reverse(),DNg=["Lunes","Martes","Miércoles","Jueves","Viernes","Sábado","Domingo"];
+  const dwk=d=>(new Date(d+"T00:00:00Z").getUTCDay()+6)%7;
+  const drawGaps=()=>{
+  const gv=(S.gv==="dow"||kM.length<2)?"dow":"mes";
+  const rows=gv==="mes"?kM.map(k=>{const nz=night.filter(x=>x.d.slice(0,7)===k);return {k,lb:cap(mS(k))+" "+k.slice(2,4),full:mLong(k),a1:nz.filter(x=>x.n===1).length,a2:nz.filter(x=>x.n===2).length,h1:gs.filter(g=>g.n===1&&g.d.slice(0,7)===k).length,h2:gs.filter(g=>g.n===2&&g.d.slice(0,7)===k).length};})
+    :DNg.map((x,i)=>{const nz=night.filter(y=>dwk(y.d)===i);return {k:String(i),lb:x.slice(0,3),full:x,a1:nz.filter(y=>y.n===1).length,a2:nz.filter(y=>y.n===2).length,h1:nz.filter(y=>y.n===1).length,h2:nz.filter(y=>y.n===2).length/2};});
+  const mxr=Math.max(1,...rows.map(r=>r.a1+r.a2));
+  const dtx=r=>{const t=r.a1+r.a2;if(!t)return `<b>${r.full}:</b> sin noches perdidas en huecos.`;return gv==="mes"?`<b>${r.full}:</b> ${t} ${t===1?"noche perdida":"noches perdidas"} en ${r.h1+r.h2} ${r.h1+r.h2===1?"hueco":"huecos"} (${[r.h1?r.h1+(r.h1===1?" de 1 noche":" de 1 noche"):"",r.h2?r.h2+" de 2 noches":""].filter(Boolean).join(" · ")}) · ≈ ${fm(t*adrG,0)}`:`<b>${r.full}:</b> ${t} ${t===1?"noche perdida":"noches perdidas"} en huecos (${[r.a1?r.a1+" en huecos de 1 noche":"",r.a2?r.a2+" en huecos de 2 noches":""].filter(Boolean).join(" · ")}) · ≈ ${fm(t*adrG,0)}`;};
+    if(!gs.length){$("gbox").innerHTML=`<div class="det">No hay huecos de 1 o 2 noches en este período.</div>${cntNote(B,CN,months(a,b).filter(k=>k+"-01"<=LASTN),"Sin datos todavía: ")}`;return;}
+    const sel=rows.find(r=>r.k===S.gk);
+    $("gbox").innerHTML=`<h3>Dónde se pierden</h3><p class="hs">${gv==="mes"?"Noches perdidas en huecos, mes por mes.":"En qué día de la semana cae cada noche perdida."}</p>
+    ${kM.length>1?`<div class="basesel"><span>Ver:</span><div class="seg" role="group" aria-label="Forma de ver los huecos">${[["mes","Por mes"],["dow","Por día de la semana"]].map(([k,l])=>`<button type="button" data-gv="${k}" aria-pressed="${gv===k}">${l}</button>`).join("")}</div></div>`:""}
+    <div class="grows" role="list">`+rows.map(r=>{const t=r.a1+r.a2,tx=`${r.full}: ${t} ${t===1?"noche perdida":"noches perdidas"} en huecos`;return `<button type="button" class="grow${sel&&sel.k===r.k?" on":""}" role="listitem" data-gk="${r.k}" aria-pressed="${!!(sel&&sel.k===r.k)}" aria-label="${tx}" title="${tx}"><span class="gl">${r.lb}</span><span class="gb" aria-hidden="true">${r.a1?`<i class="g1" style="width:${(r.a1/mxr*100).toFixed(1)}%"></i>`:""}${r.a2?`<i class="g2" style="width:${(r.a2/mxr*100).toFixed(1)}%"></i>`:""}</span><span class="gv num">${t}</span></button>`;}).join("")+`</div>
+    <div class="leg"><span><i class="sw-g1"></i>Huecos de 1 noche <b class="num" id="lg-g1">${fn(n1)}</b></span><span><i class="sw-g2"></i>Huecos de 2 noches <b class="num" id="lg-g2">${fn(n2*2)}</b></span></div>
+    <div class="det" id="gdet" aria-live="polite">${sel?dtx(sel):"Toca una fila para ver el detalle."}</div>${cntNote(B,CN,months(a,b).filter(k=>k+"-01"<=LASTN),"Sin datos todavía: ")}`;
+    $("gbox").querySelectorAll("[data-gv]").forEach(x=>x.onclick=()=>{S.gv=x.dataset.gv;S.gk=null;drawGaps();});
+    $("gbox").querySelectorAll("[data-gk]").forEach(x=>x.onclick=()=>{S.gk=S.gk===x.dataset.gk?null:x.dataset.gk;drawGaps();const nb=$("gbox").querySelector(`[data-gk="${x.dataset.gk}"]`);if(nb)nb.focus({preventScroll:true});});
+  };
+  drawGaps();
+}
+function huecos(a,b){
+  const s=a<MINF?MINF:a,e=b<CUT?b:CUT,o=[];let d=s;
+  while(d<=e){
+    if(!NIGHT[d]){let j=d,n=0;while(j<=CUT&&!NIGHT[j]){n++;j=add(j,1);}
+      const pr=NIGHT[add(d,-1)],nx=NIGHT[j];if(pr&&nx&&n<=2&&j<=add(CUT,1))o.push({d,n,p:pr,q:nx});d=j;}
+    else d=add(d,1);
+  }
+  return o;
+}
+/* ===== KPI: «Comparar métricas» (réplica de PriceLabs: Compara / Con / Para) =====
+   Compara = período a mirar · Con = contra qué se compara · Para = qué fechas cuentan (estadía o creación de la reserva).
+   Reglas: período en curso cuenta hasta el último día con datos y se compara con los mismos días; si el período de
+   comparación empieza antes del 15 feb 2025 (primer dato) la variación usa solo los días que existen en ambos lados;
+   una caja con dato 0 o sin datos no se muestra. */
+const KCMP=[["ytd","Último año a la fecha"],["qtr","Este trimestre"],["mes","Este mes"],["ano","Este año"],["ano_p","Año pasado"],["qtr_p","Trimestre pasado"],["mes_p","Último mes"],["d30","Últimos 30 días"],["cus","Personalizado"]];
+const KCON=[["ly","Mismo período del año pasado"],["prev","Mismo período anterior"],["cus","Personalizado"]];
+const KPARA=[["est","Fechas de estadía"],["cre","Fechas de creación de la reserva"]];
+const KMAX="2027-12-31",KR={};
+const shY2=d=>{const y=+d.slice(0,4)-1,r=d.slice(4);return (r==="-02-29"?y+"-02-28":y+r);};
+const fD=d=>(+d.slice(8))+" "+MN[+d.slice(5,7)-1].slice(0,3)+" "+d.slice(0,4);
+const kmm=(y,m)=>{while(m<1){m+=12;y--;}while(m>12){m-=12;y++;}return y+"-"+String(m).padStart(2,"0");};
+function kcWin(id){
+  const K=S.kc,y=+TODAY.slice(0,4),m=+TODAY.slice(5,7),q=Math.floor((m-1)/3)*3+1;
+  if(id==="ytd")return [y+"-01-01",TODAY];
+  if(id==="qtr")return [kmm(y,q)+"-01",endM(kmm(y,q+2))];
+  if(id==="mes")return [kmm(y,m)+"-01",endM(kmm(y,m))];
+  if(id==="ano")return [y+"-01-01",y+"-12-31"];
+  if(id==="ano_p")return [(y-1)+"-01-01",(y-1)+"-12-31"];
+  if(id==="qtr_p")return [kmm(y,q-3)+"-01",endM(kmm(y,q-1))];
+  if(id==="mes_p")return [kmm(y,m-1)+"-01",endM(kmm(y,m-1))];
+  if(id==="d30")return [add(TODAY,-30),add(TODAY,-1)];
+  return K.cs<=K.ce?[K.cs,K.ce]:[K.ce,K.cs];
+}
+function kcCon(a,b){
+  const K=S.kc;
+  if(K.con==="ly")return [shY2(a),shY2(b)];
+  if(K.con==="prev"){const n=dd(a,b)+1;return [add(a,-n),add(a,-1)];}
+  return K.ps<=K.pe?[K.ps,K.pe]:[K.pe,K.ps];
+}
+/* métricas de una ventana: noches (aN–bN) para ocupación/ingresos y reservas (aR–bR) para conteos */
+function kcM(cre,aN,bN,aR,bR){
+  const est=x=>x.length?x.reduce((s,r)=>s+r.nc,0)/x.length:null;
+  const ant=x=>med(x.filter(r=>r.fr).map(r=>dd(r.fr,r.ci)));
+  if(cre){
+    const rs=aR>bR?[]:DATA.filter(r=>r.fr&&r.nc>0&&r.fr>=aR&&r.fr<=bR&&r.fr<=TODAY);
+    const nn=rs.reduce((s,r)=>s+(r.aj!=null?r.nc:0),0),ing=rs.reduce((s,r)=>s+(r.aj!=null?r.aj*r.nc:0),0),neto=rs.reduce((s,r)=>s+(r.aj!=null?(r.aj+r.lim/r.n)*r.nc:0),0);
+    return {n:rs.length,est:est(rs),ven:ant(rs),ing:nn?neto:null,adr:nn?ing/nn:null};/* ingresos = neto de las noches vendidas (antes de limpieza); ADR sigue en base Ajustado */
+  }
+  const o=aN>bN?null:agg(aN,bN),rs=aR>bR?[]:resPer(aR,bR);
+  return {n:rs.length,est:est(rs),ven:ant(rs),adic:adicRes(rs).t,tot:(o&&o.caj?o.aj+limN(aN,bN):0)+adicRes(rs).t,ing:o&&o.caj?o.aj+limN(aN,bN):null,occ:o&&o.disp?o.occ:null,rev:o&&o.disp?o.rev_aj:null,adr:o&&o.caj?o.adr_aj:null,per:o&&o.disp?o.disp-o.v:null,disp:o?o.disp:0,v:o?o.v:0};
+}
+function kcPlan(){
+  const K=S.kc,cre=K.para==="cre",cus=K.con==="cus",[a,b]=kcWin(K.cmp),[pa,pb]=kcCon(a,b);
+  const bN=b<CUT?b:CUT,bR=b<TODAY?b:TODAY,lim=cre?TODAY:CUT;
+  /* los dos períodos van completos: lo que no tiene datos no suma (0); ocupación y precios sin datos quedan en « — » */
+  const p0=pa<MINF?MINF:pa,p1=pb<lim?pb:lim,pOk=p0<=p1;
+  const full=kcM(cre,a,bN,a,bR);
+  const zero=cre?{n:0,est:null,ven:null,ing:0,adr:null}:{n:0,est:null,ven:null,ing:0,adic:0,adx:0,tot:0,occ:null,rev:null,adr:null,per:0};/* gastos, limpiezas y cancelaciones se agregan abajo con su propia fuente */
+  const prev=pOk?kcM(cre,pa,pb,pa,pb):zero;
+  if(!cre){
+    const R=v=>Math.round(v*100)/100;
+    [[full,kcX(a,b)],[prev,kcX(pa,pb)]].forEach(([o,x])=>{Object.assign(o,x);o.tot=R((o.tot||0)+o.can);o.adx=R((o.adic||0)+o.can);o.rsl=R(o.tot-o.gas);});/* ingresos totales = plataforma + adicionales + cancelaciones (igual que la pantalla Ingresos); resultado = totales − gastos totales (la limpieza va en gastos) */
+  }
+  return {K,cre,cus,a,b,pa,pb,bN,bR,full,cur:full,prev,pOk,k:0,trunc:b>lim,lim,partP:pOk&&pa<MINF};
+}
+function kcOpen(w,btn){
+  const K=S.kc;
+  const [s,e]=w==="cmp"?[K.cs,K.ce]:[K.ps,K.pe];
+  Object.assign(KR,{w,anchor:btn,ph:0,s:null,e:null,cs:s<=e?s:e,ce:s<=e?e:s,vm:(s<=e?s:e).slice(0,7),mc:false});
+  if(KR.vm<MINK)KR.vm=MINK;
+  dpW="rng";DP.classList.remove("dpm");DP.classList.add("dpr");DP.setAttribute("role","dialog");DP.setAttribute("aria-label","Elegir fechas");
+  DPK.classList.remove("dpkm");
+  document.querySelectorAll(".dpb").forEach(x=>x.classList.remove("open"));
+  kcDraw();
+  const r=btn.getBoundingClientRect();DP.classList.add("show");DPK.classList.add("show");
+  if(innerWidth>640){const wd=Math.min(640,innerWidth-16);DP.style.left=Math.max(8,Math.min(r.left,innerWidth-wd-8))+"px";let t=r.bottom+6;const h=DP.offsetHeight;if(t+h>innerHeight-8)t=Math.max(8,r.top-6-h);DP.style.top=t+"px";}
+  kcFocus();
+}
+function kcFocus(sel){const f=(sel&&DP.querySelector(sel))||DP.querySelector(".rgd .sel")||DP.querySelector(".rgd button:not(:disabled)");if(f)f.focus({preventScroll:true});}
+function kcMonth(k,two){
+  const y=+k.slice(0,4),m=+k.slice(5),off=(new Date(Date.UTC(y,m-1,1)).getUTCDay()+6)%7,n=dim(k);
+  const a1=KR.ph?KR.s:KR.cs,b1=KR.ph?KR.s:KR.ce;
+  let h=`<div class="rgp" role="group" aria-label="${mLong(k)}">${two?`<div class="rgt">${mLong(k)}</div>`:""}<div class="rgw" aria-hidden="true"><i>L</i><i>M</i><i>M</i><i>J</i><i>V</i><i>S</i><i>D</i></div><div class="rgd">`+"<span></span>".repeat(off);
+  for(let i=1;i<=n;i++){const d=k+"-"+String(i).padStart(2,"0"),dis=d<MINF||d>KMAX,sel=d===a1||d===b1;
+    h+=`<button type="button" data-d="${d}" class="${sel?"sel ":""}${d>a1&&d<b1?"rg ":""}${d===TODAY?"hoy":""}" aria-label="${i} de ${MN[m-1]} de ${y}" aria-pressed="${sel}" ${dis?'disabled title="Sin datos"':""}>${i}</button>`;}
+  return h+`</div></div>`;
+}
+function kcDraw(){
+  const two=innerWidth>640,hi=two?kmm(2027,11):"2027-12";
+  if(KR.vm>hi)KR.vm=hi;
+  const CV=`<svg width="10" height="6" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  const nn=KR.ph?1:dd(KR.cs,KR.ce)+1;
+  let h=`<div class="dph">Fechas de ${KR.w==="cmp"?"Compara":"Con"}</div><div class="rgi" aria-live="polite">${KR.ph?"Ahora elige el último día":"Elige el primer día"} · <b>${nn} ${nn===1?"noche":"noches"}</b></div>`;
+  if(KR.mc){
+    const y0=+MINK.slice(0,4),y1=+KMAX.slice(0,4);
+    h+=`<div class="yh"><button type="button" data-yy="-1" aria-label="Año anterior" ${KR.y<=y0?"disabled":""}>‹</button><b class="num">${KR.y}</b><button type="button" data-yy="1" aria-label="Año siguiente" ${KR.y>=y1?"disabled":""}>›</button></div><div class="mos m4">`;
+    MN.forEach((mo,i)=>{const mm=KR.y+"-"+String(i+1).padStart(2,"0"),off=mm<MINK||mm>KMAX.slice(0,7);h+=`<button type="button" data-km="${mm}" class="${mm===KR.vm?"ed":""}" aria-label="${mLong(mm)}" ${off?"disabled":""}>${cap(mo.slice(0,3))}</button>`;});
+    h+=`</div>`;
+  }else{
+    h+=`<div class="rgn"><button type="button" data-rn="-1" aria-label="Mes anterior" ${KR.vm<=MINK?"disabled":""}>‹</button><button type="button" class="rgm" data-rm aria-haspopup="dialog" aria-label="Elegir mes y año. Ahora: ${mLong(KR.vm)}"><span>${mLong(KR.vm)}</span>${CV}</button><button type="button" data-rn="1" aria-label="Mes siguiente" ${KR.vm>=hi?"disabled":""}>›</button></div>`;
+    h+=`<div class="rgps${two?" two":""}">${kcMonth(KR.vm,two)}${two?kcMonth(kmm(+KR.vm.slice(0,4),+KR.vm.slice(5)+1),true):""}</div>`;
+  }
+  DP.innerHTML=h;
+  DP.querySelectorAll("[data-rn]").forEach(b=>b.onclick=e=>{e.stopPropagation();KR.vm=kmm(+KR.vm.slice(0,4),+KR.vm.slice(5)+ +b.dataset.rn);kcDraw();kcFocus(`[data-rn="${b.dataset.rn}"]:not(:disabled)`);});
+  const rm=DP.querySelector("[data-rm]");if(rm)rm.onclick=e=>{e.stopPropagation();KR.mc=true;KR.y=+KR.vm.slice(0,4);kcDraw();kcFocus(".mos .ed");};
+  DP.querySelectorAll("[data-yy]").forEach(b=>b.onclick=e=>{e.stopPropagation();KR.y+=+b.dataset.yy;kcDraw();kcFocus(`[data-yy="${b.dataset.yy}"]:not(:disabled)`);});
+  DP.querySelectorAll("[data-km]").forEach(b=>b.onclick=e=>{e.stopPropagation();KR.vm=b.dataset.km;KR.mc=false;kcDraw();kcFocus();});
+  DP.querySelectorAll("[data-d]").forEach(b=>{b.onclick=e=>{e.stopPropagation();kcDay(b.dataset.d);};b.onkeydown=e=>kcKey(e,b.dataset.d);});
+}
+function kcDay(d){
+  if(!KR.ph){KR.s=d;KR.ph=1;kcDraw();kcFocus(`[data-d="${d}"]`);return;}
+  let s=KR.s,e=d;if(e<s){e=s;s=d;}
+  const K=S.kc,w=KR.w,an=KR.anchor&&KR.anchor.dataset.kw;
+  if(w==="cmp"){K.cs=s;K.ce=e;}else{K.ps=s;K.pe=e;}
+  dpClose();render();
+  const nb=document.querySelector(`.kpill[data-kw="${w}"]`);if(nb)nb.focus({preventScroll:true});
+}
+function kcKey(e,d){
+  const mv={ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7}[e.key];
+  if(mv==null)return;
+  e.preventDefault();let t=add(d,mv);if(t<MINF||t>KMAX)return;
+  const k=t.slice(0,7),two=innerWidth>640,v2=kmm(+KR.vm.slice(0,4),+KR.vm.slice(5)+1);
+  if(k<KR.vm||k>(two?v2:KR.vm)){KR.vm=k<KR.vm?k:(two?kmm(+k.slice(0,4),+k.slice(5)-1):k);kcDraw();}
+  kcFocus(`[data-d="${t}"]`);
+}
+
+function renderKpi(){
+  dpClose();
+  const K=S.kc=S.kc||{cmp:"ytd",con:"prev",para:"est",cs:"",ce:"",ps:"",pe:""};
+  const P=kcPlan(),cre=P.cre,full=P.full,cur=P.cur,prev=P.prev,okD=P.pOk;
+  const un=v=>{const m=/^(.+?) (días?|noches?)$/.exec(v);return m?`${m[1]}<span class="vu"> ${m[2]}</span>`:v;};
+  const I=`<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 7.2v4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg>`;
+  const Q=`<svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6.2 6.3a1.9 1.9 0 1 1 2.7 1.7c-.6.3-.9.7-.9 1.3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="8" cy="11.5" r=".9" fill="currentColor"/></svg>`;
+  const CAL=`<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="12" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M2 6.6h12M5.4 1.8v2.4M10.6 1.8v2.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>`;
+  /* variación: verde si sube, rojo con signo − si baja (al revés en «Noches perdidas»); sin dato anterior = « — » */
+  const dch=(c,p,o)=>{
+    if(c==null||p==null)return `<span class="kn" title="Sin comparación">—</span>`;
+    const d=c-p,x=o.pts?d*100:d,z=o.pts?.05:o.z;
+    if(Math.abs(o.pts?x:d)<z)return `<span class="dl" aria-label="Sin cambio">= 0</span>`;
+    const sg=d<0?"−":"+",am=o.pts?f1(Math.abs(x))+" pts":o.f(Math.abs(d)),good=o.inv?d<0:d>0;
+    const pct=!o.pts&&p?sg+f1(Math.abs(d/p*100))+"%":"";
+    return `<span class="dl ${o.neu?"":good?"up":"dn"}" aria-label="${d>0?"Sube":"Baja"} ${sg}${am}"><span aria-hidden="true">${d>0?"▲":"▼"}</span> ${sg}${am}</span>${pct?`<small class="kdm">${pct}</small>`:""}`;};
+  const fN=v=>fm(v,0),f2=v=>fm(v,2),fU=u=>v=>f1(v)+" "+u;
+  /* [clave, etiqueta, valor, texto, formato de variación, opciones, definición, texto del valor anterior] */
+  const adTop=(()=>{if(cre)return "";const c=adicRes(resPer(P.a,P.bR)).c,L=Object.keys(c).sort((x,y)=>c[y]-c[x]).slice(0,3).filter(k=>c[k]>=.5);return L.length?" Lo más grande en este período: "+L.map(k=>ADC[k]+" "+fN(c[k])).join(", ")+".":"";})();
+  const def=[
+   ["ing","Ingresos netos por plataforma",full.ing,v=>fN(v),{f:fN,z:.5},"Lo que Airbnb te paga por las noches vendidas, ya sin su comisión (en reservas directas, lo que cobraste). Va antes de la limpieza real: la limpieza está en Gastos. Incluye Airbnb y las reservas directas. No incluye los adicionales (extras y cancelaciones): tienen su propia caja. "+(cre?"De las reservas hechas en esas fechas.":"De las noches vendidas.")],
+   ["adic","Ingresos adicionales netos",cre?null:full.adx,v=>fN(v),{f:fN,z:.5},"Todo lo que entra aparte de las noches vendidas: (1) cobros extra a los huéspedes (lavandería, parqueo, late check-out, minibar, daños…) y (2) lo que Airbnb te paga por noches que quedaron libres cuando un huésped cancela, por la política de cancelación. Sin comisión de Airbnb. Los dos se cuentan en la fecha de llegada de la reserva, igual que en Ingresos. No cuenta lo que quedó sin pago. Aquí: extras "+fN(full.adic)+" + cancelaciones "+fN(full.can)+(full.cann?" ("+fn(full.cann)+(full.cann===1?" reserva":" reservas")+")":"")+". Extras cargados hasta el "+fD(ADIC_AL)+"."+adTop],
+   ["tot","Ingresos totales",cre?null:full.tot,v=>fN(v),{f:fN,z:.5},"Ingresos netos por plataforma + adicionales (extras y cancelaciones). Es el mismo número de la pantalla Ingresos (hospedaje neto + extras), ya sin comisión de Airbnb y antes de limpieza. ADR y RevPAR no incluyen adicionales ni cancelaciones."],
+   ["limc","Gastos por limpieza",cre||SIN_GAS?null:full.limc,v=>fN(v),{f:fN,z:.5,inv:1},"Lo que pagaste por las limpiezas según Gastos (al costo de limpieza de Parámetros) y, debajo, cuántas limpiezas se hicieron (una por cada salida de huésped, en la fecha de salida), con el cambio frente al período de comparación. Aquí: "+fn(full.limn||0)+" limpiezas. Ya está dentro de Gastos totales. Es el mismo costo real que se resta en el ADR y el RevPAR ajustados."],
+   ["gas","Gastos totales",cre||SIN_GAS?null:full.gas,v=>fN(v),{f:fN,z:.5,inv:1},"Todo lo que cuenta como gasto del negocio en la hoja Gastos: fijos operativos (expensas, luz, internet, limpiezas…), financieros (intereses y seguros de la hipoteca) y mantenimiento. Incluye las limpiezas. El capital de la hipoteca no es gasto y no entra. Cuenta lo pagado hasta hoy, en su mes contable. Datos cargados hasta el "+fD(GX_AL)+"."],
+   ["rsl","Resultado",cre||SIN_GAS?null:full.rsl,v=>fN(v),{f:fN,z:.5},"Ingresos totales menos Gastos totales (que incluyen la limpieza). Es lo que dejó el departamento hasta hoy. El capital de la hipoteca no es gasto: no se resta."],
+   ["est","Longitud de estadía promedio",full.est,v=>un(f1(v)+" noches"),{f:fU("noches"),z:.05},"Promedio de noches por reserva (estadía media)."],
+   ["res","Número de reservas",full.n,v=>fn(v),{f:fn,z:.5},cre?"Reservas hechas en esas fechas (con noches vendidas).":"Reservas que llegan en esas fechas. Las que aún no llegan no suman."],
+   ["occ","(%) de ocupación",cre?null:full.occ,v=>pc(v),{pts:1},"Porcentaje de noches vendidas sobre las disponibles. El cambio va en puntos (pts)."],
+   ["ven","Ventana de reserva mediana",full.ven,v=>v<=0?"mismo día":un(ventG(v)),{f:fU("días"),z:.05},"Mediana de los días entre reservar y llegar. «Mismo día» significa que reservó el día que llegó."],
+   ["rev","RevPAR ajustado",cre?null:full.rev,v=>f2(v),{f:f2,z:.005},"Ingreso por noche disponible (ADR × ocupación). Base Ajustado (el tuyo), no PriceLabs ni AirDNA."],
+   ["per","Noches perdidas",cre?null:full.per,v=>fn(v),{f:fn,z:.5,inv:1},"Noches que ya pasaron sin venderse, desde el inicio del período hasta el último día con datos. Incluyen las que tú hayas bloqueado: esta pantalla aún no lee los bloqueos."],
+   ["adr","ADR ajustado",full.adr,v=>f2(v),{f:f2,z:.005},"Ingreso por noche vendida. Base Ajustado (el tuyo), no PriceLabs ni AirDNA."],
+   ["canc","Cancelaciones",cre?null:full.canc,v=>fn(v),{f:fn,z:.5,inv:1},"Reservas que los huéspedes cancelaron y que llegaban en esas fechas. Se cuentan en la fecha de llegada, igual que el cobro por cancelación dentro de Ingresos adicionales netos. Cuenta las canceladas que trae el reporte de reservas. Más cancelaciones se ve en rojo."]
+  ];
+  /* línea visible bajo cada nombre: qué mide / qué base usa */
+  const SUB={tot:"Suma de las 2 anteriores",adic:"Extras y cancelaciones",rsl:full.tot>0?`Margen ${pc(full.rsl/full.tot)}`:"Ingresos − gastos",canc:"Reservas canceladas",limc:(()=>{const n=full.limn||0,d=n-(prev.limn||0);return `${fn(n)} ${n===1?"limpieza":"limpiezas"}${d?` (${d>0?"+":"−"}${fn(Math.abs(d))})`:""}`;})(),gas:"Sin capital de hipoteca",ing:"Noches vendidas, sin comisión",est:"Noches por reserva",res:cre?"Hechas en el período":"Llegadas del período",
+   occ:full.disp?`${fn(full.v)} de ${fn(full.disp)} noches`:"",ven:"Días antes de llegar",rev:"Por noche disponible",
+   per:full.disp?`de ${fn(full.disp)} disponibles`:"Pasaron sin vender",adr:"Por noche vendida"};
+  const vis=def.filter(([k,l,v])=>v!=null&&(k==="ven"?true:v!==0));
+  const tipsP={};
+  const tiles=vis.map(([k,l,v,tx,o,t])=>{
+    const kk=k==="res"?"n":k==="adic"?"adx":k,c=cur[kk],p=prev[kk];
+    tipsP[k]=p==null?"":` Antes: ${k==="occ"?pc(p):k==="ven"&&p<=0?"mismo día":tx(p).replace(/<[^>]+>/g,"")}.`;
+    return [k,l,tx(v),dch(c,p,o),t,SUB[k]||""];});
+  if(!cre&&vis.length)tiles.push(["act","Número de anuncios activos",String(Object.keys(LST).length),`<span class="kn">—</span>`,"Anuncios de Cima Blanca publicados: 4, 6 y 8 pax.","4, 6 y 8 pax"]);
+  const opt=(L,v)=>L.map(([k,l])=>`<option value="${k}"${k===v?" selected":""}>${l}</option>`).join("");
+  const pill=(w,a,b,on,ld)=>`<div class="kpills" role="group" aria-label="${ld}">`+[a,b].map((d,i)=>`<button type="button" class="kpill" data-kw="${w}" ${on?"":"disabled"} aria-label="${i?"Hasta":"Desde"}: ${fD(d)}">${CAL}<span>${fD(d)}</span></button>`).join("")+`</div>`;
+  const conHint=!okD?`Sin datos antes del ${fD(MINF)}`:K.con==="cus"?"Toca las fechas para cambiarlas":"";
+  const cmpHint=K.cmp==="cus"?"Toca las fechas para cambiarlas":"";
+  const notes=[];
+  if(P.trunc)notes.push(`Período en curso: cuenta hasta el ${fD(cre?P.bR:P.bN)}, último día con datos.`);
+  if(P.partP)notes.push(`Con tiene datos desde el ${fD(MINF)}: se compara con lo que hay.`);
+  if(!okD&&vis.length)notes.push(`No hay datos en el período de comparación (empiezan el ${fD(MINF)}): los totales se comparan contra 0.`);
+  const empty=!vis.length;
+  /* secciones: cada caja vive en un solo lugar */
+  const KGR=[["Ingresos del departamento",["ing","adic","tot"]],["Gastos",["gas","limc"]],["Resultado",["rsl"]],["Reservas",["est","res","ven"]],["Ocupación y precio",["occ","rev","per","adr","canc","act"]]];
+  const kTile=([k,l,v,d,t,sb])=>`<div class="kt" role="listitem" data-kt="${k}"><div class="kv num">${v}</div><div class="kd">${d}</div><button type="button" class="kl" data-k="${k}" aria-expanded="false" aria-controls="ktip"><span class="klt">${l.replace(/(\S+)$/,"<span class=\"nw\">$1&nbsp;"+I+"</span>")}</span>${sb?`<span class="ks">${sb}</span>`:""}</button></div>`;
+  const h=`<div class="sec"><h2>Indicadores clave de desempeño</h2><p>Elige qué período mirar y con cuál compararlo.</p></div>
+  <section class="kcard" aria-labelledby="kt-h">
+   <div class="kh"><h3 id="kt-h">Comparar métricas</h3><button type="button" class="kq" data-k="all" aria-expanded="false" aria-controls="ktip" aria-label="Cómo leer esta tarjeta">${Q}</button></div>
+   <div class="kctl">
+    <div class="kf"><label for="kc-cmp">Compara</label><div class="ksel"><select id="kc-cmp">${opt(KCMP,K.cmp)}</select></div>${pill("cmp",P.a,P.b,K.cmp==="cus","Fechas de Compara")}<p class="kph">${cmpHint}</p></div>
+    <div class="kf"><label for="kc-con">Con</label><div class="ksel"><select id="kc-con">${opt(KCON,K.con)}</select></div>${pill("con",P.pa,P.pb,K.con==="cus","Fechas de Con")}<p class="kph${okD?"":" warn"}">${conHint}</p></div>
+    <div class="kf kpara"><label for="kc-para">Para</label><div class="ksel"><select id="kc-para">${opt(KPARA,K.para)}</select></div><p class="kph">${cre?"Cuenta la reserva en el día en que se hizo.":"Cada noche cuenta en su fecha de estadía."}</p></div>
+   </div>
+   ${empty?`<div class="kempty" role="status"><b>Sin datos en este período</b><span>Prueba otras fechas en Compara.</span></div>`:`${KGR.map(([gt,ks])=>{const L=ks.map(k=>tiles.find(x=>x[0]===k)).filter(Boolean);return L.length?`<div class="kgrp"><h4 class="kgh">${gt}</h4><div class="kgrid" role="list" aria-label="${gt}">${L.map(kTile).join("")}</div></div>`:"";}).join("")}`}
+   <div class="ktip" id="ktip" role="status" hidden></div>
+  </section>
+  ${notes.map(n=>`<p class="cnote">${n}</p>`).join("")}
+  <details class="how"><summary>Cómo leer esta pantalla</summary><ul>
+   <li><b>Compara:</b> el período que miras. <b>Con:</b> contra cuál lo comparas (por defecto, el período anterior del mismo largo). <b>Para:</b> si cuentan las fechas de estadía o las fechas en que se hizo la reserva.</li>
+   <li><b>Base:</b> los ingresos son lo que Airbnb paga (sin comisión), antes de limpieza: iguales a la pantalla Ingresos. ADR y RevPAR usan la base Ajustado (pago neto − limpieza real), no PriceLabs ni AirDNA.</li><li><b>Ingresos:</b> «por plataforma» son las reservas; «adicionales» son los cobros extra (lavandería, parqueo, late check-out…) más lo que Airbnb paga por cancelaciones, sin comisión; «totales» es la suma de ambos. ADR y RevPAR no incluyen adicionales.</li><li><b>Gastos y limpiezas:</b> salen de la hoja Gastos (lo pagado hasta hoy, en su mes contable; el capital de la hipoteca no es gasto). Las cancelaciones, de las reservas canceladas, en su fecha de llegada.</li><li><b>Resultado:</b> ingresos totales menos gastos totales. La limpieza está en gastos, una sola vez.</li><li><b>Frente a la pantalla Ingresos:</b> «Ingresos totales» es el mismo número. Su «Hospedaje neto» es «Ingresos netos por plataforma» + la parte de cancelaciones de «Ingresos adicionales netos»; su «Extras», la otra parte.</li><li><b>Cancelaciones:</b> cuántas reservas se cancelaron, por fecha de llegada. Cuenta las que trae el reporte de reservas.</li><li><b>Variación:</b> verde si sube, rojo con signo − si baja (en «Noches perdidas», «Cancelaciones» y los gastos es al revés). Debajo va el porcentaje.</li>
+   <li><b>Sin caja:</b> si una métrica vale 0 o no hay datos, no se muestra.</li>
+   <li><b>Períodos completos:</b> los dos períodos se toman enteros. Lo que no tiene datos suma 0; ocupación y precios sin datos quedan en « — ».</li><li><b>Período en curso:</b> cuenta hasta el último día con datos.</li>
+   <li><b>Cuadran con las otras pestañas:</b> son los mismos números de Ocupación e Indicadores.</li></ul></details>`;
+  $("v-kpi").innerHTML=h;
+  const again=()=>render();
+  $("kc-cmp").onchange=e=>{const v=e.target.value;if(v==="cus"&&K.cmp!=="cus"){[K.cs,K.ce]=kcWin(K.cmp);}K.cmp=v;again();$("kc-cmp").focus();};
+  $("kc-con").onchange=e=>{const v=e.target.value;if(v==="cus"&&K.con!=="cus"){const [x,y]=kcWin(K.cmp);[K.ps,K.pe]=kcCon(x,y);}K.con=v;again();$("kc-con").focus();};
+  $("kc-para").onchange=e=>{K.para=e.target.value;again();$("kc-para").focus();};
+  $("v-kpi").querySelectorAll(".kpill:not(:disabled)").forEach(b=>b.onclick=e=>{e.stopPropagation();kcOpen(b.dataset.kw,b);});
+  const tips={all:["Cómo leer","Elige en Compara el período, en Con contra cuál compararlo y en Para qué fechas cuentan. Toca el nombre de una métrica para ver qué mide."]};
+  tiles.forEach(([k,l,v,d,t])=>tips[k]=[l,t+(tipsP[k]||"")]);
+  const paint=()=>{const k=S.kt,tp=$("ktip");
+    $("v-kpi").querySelectorAll("[data-k]").forEach(x=>x.setAttribute("aria-expanded",String(x.dataset.k===k)));
+    $("v-kpi").querySelectorAll(".kt").forEach(x=>x.classList.toggle("on",x.dataset.kt===k));
+    if(k&&tips[k]){tp.hidden=false;tp.innerHTML=`<b>${tips[k][0]}:</b> ${tips[k][1]}`;}else{tp.hidden=true;tp.innerHTML="";}};
+  $("v-kpi").querySelectorAll("[data-k]").forEach(x=>x.onclick=()=>{S.kt=S.kt===x.dataset.k?null:x.dataset.k;paint();});
+  paint();
+  /* con ratón: pasar el cursor sobre el ⓘ muestra el detalle (en el celular se toca) */
+  {let hv=document.getElementById("khov");if(!hv){hv=document.createElement("div");hv.id="khov";hv.className="khov";hv.setAttribute("role","tooltip");hv.hidden=true;document.body.appendChild(hv);}
+   const off=()=>{hv.hidden=true;};off();
+   const root=$("v-kpi");
+   root.onmouseover=e=>{if(!matchMedia("(hover:hover)").matches)return;const ic=e.target.closest&&e.target.closest(".kl svg,.kq svg");if(!ic){return;}
+     const b=ic.closest("[data-k]"),t=tips[b.dataset.k];if(!t)return;
+     hv.innerHTML=`<b>${t[0]}:</b> ${t[1]}`;hv.hidden=false;
+     const r=ic.getBoundingClientRect(),w=Math.min(320,innerWidth-24);hv.style.width=w+"px";
+     const h=hv.offsetHeight;let x=r.left+r.width/2-w/2;x=Math.max(12,Math.min(x,innerWidth-w-12));
+     let y=r.bottom+8;if(y+h>innerHeight-8)y=Math.max(8,r.top-h-8);
+     hv.style.left=x+"px";hv.style.top=y+"px";};
+   root.onmouseout=e=>{if(e.target.closest&&e.target.closest(".kl svg,.kq svg"))off();};
+   window.addEventListener("scroll",off,{passive:true,once:true});}
+}
+
+function tabsUI(){
+  
+document.querySelectorAll("#tabs [data-t]").forEach(x=>x.setAttribute("aria-selected",String(x.dataset.t===S.tab)));
+  $("v-occ").hidden=S.tab!=="occ";$("v-ind").hidden=S.tab!=="ind";$("v-kpi").hidden=S.tab!=="kpi";$("v-res").hidden=S.tab!=="res";
+}
+function labelRango(){
+  const dA=S.desde<=S.hasta?S.desde:S.hasta,dB=S.desde<=S.hasta?S.hasta:S.desde;
+  $("rango").textContent=S.per==="todo"?"Toda la historia · "+DATA.length+" reservas":S.per==="mes"?mLong(S.mes):S.per==="otro"?(dA.slice(0,7)===dB.slice(0,7)?mLong(dA.slice(0,7)):mLong(dA.slice(0,7))+" a "+mLong(dB.slice(0,7))):isNM(S.per)?"Últimos "+parseInt(S.per)+" meses · "+mLong(rango()[0].slice(0,7))+" a "+mLong(LAST):"Año "+S.per;
+}
+function render(){
+  renderFilt();labelRango();tabsUI();
+  {const kp=S.tab==="kpi";$("filt").hidden=kp;$("rango").hidden=kp;if(kp)$("panel").hidden=true;}
+  if(S.tab==="occ")renderOcc();else if(S.tab==="ind")renderInd();else if(S.tab==="kpi")renderKpi();else renderRes();
+  $("foot").textContent=KPI_PIE;
+}
+/* ===== selector de meses para «Otro período»: se elige mes inicial y mes final (la comparación es siempre por meses cerrados) ===== */
+const DPMIN=MINF,DPMAX=endM(LAST),MINK=DPMIN.slice(0,7),MAXK=DPMAX.slice(0,7);
+const DPK=document.createElement("div");DPK.className="dpbk";document.body.appendChild(DPK);
+const DP=document.createElement("div");DP.className="dp";DP.setAttribute("role","dialog");DP.setAttribute("aria-label","Elegir meses");document.body.appendChild(DP);
+let dpW=null,dpY=+MINK.slice(0,4),lpGuard=false;
+const dpR=()=>{const a=S.desde.slice(0,7),b=S.hasta.slice(0,7);return a<=b?[a,b]:[b,a];};
+const nMeses=(a,b)=>(+b.slice(0,4)-+a.slice(0,4))*12+(+b.slice(5)-+a.slice(5))+1;
+function dpDraw(){
+  if(dpW==="n"){
+    DP.innerHTML=`<div role="menu" aria-label="Cuántos meses mirar">`+[3,6,9].map(n=>{const off=nmStart(n)<MINK,on=S.per===n+"m";
+      return `<button type="button" role="menuitemradio" class="dmi${on?" on":""}" data-n="${n}" aria-checked="${on}" ${off?'disabled title="Sin datos"':""}><b>${n} meses</b><i aria-hidden="true">${on?"✓":""}</i></button>`;}).join("")+`</div>`;
+    DP.querySelectorAll("[data-n]").forEach(b=>b.onclick=e=>{e.stopPropagation();S.nm=+b.dataset.n;S.per=S.nm+"m";S.panel=false;S.open=null;S.mes=S.mes||LAST;dpClose();render();const c=$("pn");if(c)c.focus();});
+    return;
+  }
+  const hm=dpW==="hm",lo=hm?HMR[0]:MINK,hi=hm?HMR[1]:MAXK,one=dpW==="mes"||hm,y0=+lo.slice(0,4),y1=+hi.slice(0,4),[ka,kb]=one?(hm?[S.hMes||"",S.hMes||""]:S.per==="mes"?[S.mes,S.mes]:["",""]):dpR(),n=one?1:nMeses(ka,kb);
+  const tb=(w,t)=>`<button type="button" role="tab" data-dw="${w}" aria-selected="${dpW===w}" class="${dpW===w?"on":""}"><span>${t}</span><b>${cap(mS(S[w].slice(0,7)))} ${S[w].slice(0,4)}</b></button>`;
+  let h=(one?`<div class="dph">${hm?"Ver la anticipación de":"Ir al mes"}</div>`:`<div class="dpt" role="tablist" aria-label="Mes inicial o final">${tb("desde","Desde")}${tb("hasta","Hasta")}</div>`)+`
+  <div class="yh"><button type="button" data-yy="-1" aria-label="Año anterior" ${dpY<=y0?"disabled":""}>‹</button><b class="num">${dpY}</b><button type="button" data-yy="1" aria-label="Año siguiente" ${dpY>=y1?"disabled":""}>›</button></div><div class="mos m4">`;
+  MN.forEach((m,i)=>{const mm=dpY+"-"+String(i+1).padStart(2,"0"),off=mm<lo||mm>hi;
+    const c=(mm===ka||mm===kb?"ed ":"")+(mm>ka&&mm<kb?"rg ":"")+(mm===TODAY.slice(0,7)?"hoy":"");
+    h+=`<button type="button" data-m="${mm}" class="${c}" aria-label="${mLong(mm)}" ${off?'disabled title="Sin datos"':""}>${cap(m.slice(0,3))}</button>`;});
+  h+=one?`</div>`:`</div><div class="mt">${ka===kb?mLong(ka):cap(mS(ka))+" "+ka.slice(0,4)+" – "+cap(mS(kb))+" "+kb.slice(0,4)}<span> · ${n} ${n===1?"mes":"meses"}</span></div><button type="button" class="dpok" data-ok>Listo</button>`;
+  DP.innerHTML=h;
+  DP.querySelectorAll("[data-dw]").forEach(b=>b.onclick=e=>{e.stopPropagation();dpW=b.dataset.dw;dpY=Math.min(+MAXK.slice(0,4),Math.max(+MINK.slice(0,4),+S[dpW].slice(0,4)));document.querySelectorAll(".dpb").forEach(x=>x.classList.toggle("open",x.dataset.w===dpW));dpDraw();const f=DP.querySelector(".ed")||DP.querySelector("[data-m]:not(:disabled)");if(f)f.focus({preventScroll:true});});
+  const ok=DP.querySelector("[data-ok]");if(ok)ok.onclick=e=>{e.stopPropagation();const w=dpW;dpClose();const b=document.querySelector(`.dpb[data-w="${w}"]`);if(b)b.focus();};
+  DP.querySelectorAll("[data-yy]").forEach(b=>b.onclick=e=>{e.stopPropagation();dpY+=+b.dataset.yy;dpDraw();const f=DP.querySelector(`[data-yy="${b.dataset.yy}"]:not(:disabled)`)||DP.querySelector("[data-m]:not(:disabled)");if(f)f.focus({preventScroll:true});});
+  DP.querySelectorAll("[data-m]").forEach(b=>b.onclick=e=>{e.stopPropagation();dpPick(b.dataset.m);});
+}
+function dpPick(mm){
+  if(dpW==="hm"){S.hMes=mm;dpClose();if(window.hmDraw)hmDraw();const lb=$("hmlb");if(lb)lb.focus({preventScroll:true});return;}
+  if(dpW==="mes"){S.per="mes";S.mes=mm;S.open=null;dpClose();render();const b=$("mpk");if(b)b.focus();return;}
+  S.per="otro";S.open=null;
+  if(dpW==="desde"){S.desde=mm+"-01";if(S.hasta.slice(0,7)<mm)S.hasta=endM(mm);render();dpOpen("hasta");}
+  else{S.hasta=endM(mm);if(S.desde.slice(0,7)>mm)S.desde=mm+"-01";dpClose();render();const b=document.querySelector('.dpb[data-w="hasta"]');if(b)b.focus();}
+}
+function dpOpen(w){
+  if(DP.classList.contains("show")&&dpW===w){dpClose();return;}
+  dpW=w;if(w!=="n")dpY=w==="hm"?Math.min(+HMR[1].slice(0,4),Math.max(+HMR[0].slice(0,4),+(S.hMes||HMR[1]).slice(0,4))):Math.min(+MAXK.slice(0,4),Math.max(+MINK.slice(0,4),+(w==="mes"?(S.per==="mes"?S.mes:curM()):S[w]).slice(0,4)));
+  document.querySelectorAll(".dpb").forEach(x=>x.classList.toggle("open",x.dataset.w===w));
+  const pn=$("pn");if(pn){pn.classList.toggle("open",w==="n");pn.setAttribute("aria-expanded",String(w==="n"));}
+  DP.classList.toggle("dpm",w==="n");DP.setAttribute("aria-label",w==="n"?"Cuántos meses mirar":"Elegir meses");DP.setAttribute("role",w==="n"?"group":"dialog");
+  dpDraw();
+  const b=w==="mes"?$("mpk"):w==="hm"?$("hmlb"):w==="n"?pn:document.querySelector(`.dpb[data-w="${w}"]`),r=b.getBoundingClientRect();
+  DP.style.left=Math.max(8,Math.min(r.left,innerWidth-(w==="n"?188:316)))+"px";DP.style.top=(r.bottom+6)+"px";
+  DP.style.setProperty("--dl",Math.max(8,Math.min(r.left,innerWidth-188))+"px");DP.style.setProperty("--dt",(r.bottom+6)+"px");DPK.classList.toggle("dpkm",w==="n");
+  DP.classList.add("show");DPK.classList.add("show");
+  if(w==="hm"&&innerWidth>640){const h=DP.offsetHeight;let t=r.bottom+6;if(t+h>innerHeight-8)t=Math.max(8,r.top-6-h);DP.style.top=t+"px";}
+  const f=w==="n"?(DP.querySelector('[aria-checked="true"]')||DP.querySelector("[data-n]:not(:disabled)")):(DP.querySelector(".ed")||DP.querySelector("[data-m]:not(:disabled)"));if(f)f.focus({preventScroll:true});
+}
+function dpClose(){DP.classList.remove("show","dpr");DPK.classList.remove("show");document.querySelectorAll(".dpb.open").forEach(x=>x.classList.remove("open"));const pn=$("pn");if(pn){pn.classList.remove("open");pn.setAttribute("aria-expanded","false");}}
+DP.onclick=e=>e.stopPropagation();
+document.addEventListener("click",()=>{if(lpGuard)return;dpClose();});addEventListener("scroll",()=>{if(innerWidth>640)dpClose();},{passive:true});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&DP.classList.contains("show")){const w=dpW;dpClose();const b=w==="mes"?$("mpk"):w==="hm"?$("hmlb"):w==="n"?$("pn"):w==="rng"?(KR.anchor&&document.contains(KR.anchor)?KR.anchor:null):document.querySelector(`.dpb[data-w="${w}"]`);if(b)b.focus();}
+  if(dpW==="n"&&DP.classList.contains("show")&&["ArrowDown","ArrowUp","Home","End"].includes(e.key)){const it=[...DP.querySelectorAll("[data-n]:not(:disabled)")];if(!it.length)return;e.preventDefault();let i=it.indexOf(document.activeElement);i=e.key==="Home"?0:e.key==="End"?it.length-1:(i+(e.key==="ArrowDown"?1:-1)+it.length)%it.length;it[i].focus();}});
+
+document.querySelectorAll("#tabs [data-t]").forEach(x=>x.onclick=()=>{S.tab=x.dataset.t;render();});
+try{matchMedia("(max-width:560px)").addEventListener("change",()=>{if(S.tab==="occ")renderOcc();});}catch(e){}
+$("q").oninput=e=>{S.q=e.target.value;S.open=null;render();};
+$("exp").onclick=()=>{S.open=new Set(grupos(lista()).map(g=>g.k));render();};
+$("col").onclick=()=>{S.open=new Set();render();};
+const mq=window.matchMedia("(max-width:820px)");
+const setW=()=>{S.wide=!mq.matches;render();};
+mq.addEventListener?mq.addEventListener("change",setW):mq.addListener(setW);
+S.wide=!mq.matches;render();
+
+</script>
+</body>
+</html>
