@@ -12,6 +12,7 @@
 <meta name="theme-color" content="#0a2233">
 <link rel="stylesheet" href="../estilos_cb_v1_2026-10-15_2125.css">
 <script src="../tema_cb_v1_2026-10-15_2125.js"></script>
+<!-- v21 (18 dic 2026, Ecuador): el Excel consolidado trae dos columnas claras en Reservas: «Anuncio publicado en Airbnb» (el nombre que sale en Airbnb para esa reserva) y «Capacidad asignada» (4 pax · 6 pax · 8 pax, o «Sin asignar»); en Ingresos Adicionales, «Capacidad asignada». Reemplazan a «Anuncio» y «Pax» (mismos datos). «Anuncio fijo» = Sí significa que la reserva está bloqueada en esa capacidad. Nada más cambia. -->
 <!-- v20 (18 dic 2026, Ecuador): trazabilidad del anuncio por reserva. Cada reserva (y cada ingreso adicional) del maestro lleva ahora de dónde sale su pax: listing_origen = «CSV Airbnb · 6 pax · archivo», «KPI · lápiz», «KPI · lote por título», «Por título (catálogo de Anuncios)» o «Sin asignar» (con listing_fijo = true cuando la asignación es por reserva). El registro de Sincronizar muestra el resumen 4 · 6 · 8 pax, cuántas son fijas y cuántas salen solo por el título; el Excel suma las columnas Pax, Anuncio fijo y Origen del anuncio. Nada de lo anterior cambia. -->
 <!-- v19 (17 dic 2026, Ecuador): aplica al maestro el anuncio asignado por reserva desde KPI (hoja ANUNCIO_RESERVA del Apps Script de Parámetros v8b), por código de confirmación: listing = anuncio asignado (4, 6 u 8 pax) y listing_fijo = true; lo mismo en los ingresos adicionales de esa reserva. Manda sobre el catálogo por título: si el título de Airbnb cambia o se repite en otro anuncio, la reserva sigue en el pax que se le asignó. Si no se puede leer la tabla usa la última copia guardada o publica con el catálogo por título y lo avisa; nada de lo anterior cambia. -->
 <!-- v18 (17 dic 2026, Ecuador): aplica al maestro la tabla de nombres corregidos desde KPI (hoja NOMBRES_CORREGIDOS del Apps Script de Parámetros v8), por código de confirmación: huesped = nombre corregido, huesped_airbnb = nombre original, nombre_corregido = true. Va después de los nombres corregidos en Cancelaciones (v15) y los reemplaza si hay dos para el mismo código. Si no se puede leer, usa la copia guardada o publica con los nombres del CSV y lo avisa; nada de lo anterior cambia. -->
@@ -1102,6 +1103,8 @@
     return new Blob([JSON.stringify(buildPayload(master, adicionales, resumen), null, 2)], { type: "application/json" });
   }
 
+  function capTxt(listing) { var p = paxDe(listing); return p ? p + " pax" : "Sin asignar"; }
+
   function buildWorkbook(master, adicionales, resumen) {
     var reservaRows = master.map(function (r) {
       return {
@@ -1109,13 +1112,13 @@
         "Origen": r.origen,
         "Huésped": r.huesped,
         "Huésped (Airbnb)": r.huesped_airbnb || "",
-        "Anuncio": r.anuncio,
+        "Anuncio publicado en Airbnb": r.anuncio,
         "Check-in": r.fecha_inicio,
         "Check-out": r.fecha_finalizacion,
         "Noches": r.noches,
         "Fecha de reserva": r.fecha_reserva || "",
         "Anuncio interno": r.listing || "",
-        "Pax": paxDe(r.listing) || "",
+        "Capacidad asignada": capTxt(r.listing),
         "Anuncio fijo": r.listing_fijo === true ? "Sí" : "No",
         "Origen del anuncio": r.listing_origen || "",
         "Huéspedes": r.huespedes || "",
@@ -1143,7 +1146,7 @@
         "Check-out": a.checkout || "",
         "Noches": a.noches == null ? "" : a.noches,
         "Anuncio interno": a.listing || "",
-        "Pax": paxDe(a.listing) || "",
+        "Capacidad asignada": capTxt(a.listing),
         "Origen del anuncio": a.listing_origen || "",
         "Monto": a.monto,
         "Medio de cobro": a.medio_cobro,
