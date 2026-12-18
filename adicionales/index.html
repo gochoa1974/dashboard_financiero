@@ -8,7 +8,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <meta name="robots" content="noindex, nofollow">
 <title>Ingresos adicionales · Cima Blanca</title>
-<meta name="app-version" content="adicionales v34 · Aviso al guardar un cobro que parece repetido (mismo servicio y valor en la reserva, líneas iguales en el formulario, o más de lo que dice el CSV de Airbnb): se confirma con un toque, no bloquea · v33 · Resoluciones del CSV: cada resolución de Airbnb (CLA-…) cuenta una sola vez (la más reciente); la alerta avisa también cuando lo registrado supera al CSV («Registrado de más») y deja en «Pendiente de CSV», sin alarma, las estadías posteriores al último CSV; comparación en centavos · v32 · «Una sola historia del dinero»: la ficha «Total» pasa a llamarse «Extras» (misma cifra) · v31 · Evolución del cobro con el componente común de gráficos (CBG v1.2) · v26 · botón No-show también en la reserva elegida (sirve para reservas anteriores al 1 oct) · v25 · el Simulador usa las mismas reservas que las fichas y deja fijo el no-show · v24 · la línea No-show trae «Reabrir reserva» en vez de lápiz y papelera · v23 · fichas: Reservas, Con servicios adicionales, Total, Promedio por reserva · v22 · No-show automático con Deshacer y candado · v21 · botón No-show igual en todas las pantallas · v20: ámbar con glow suave · v19 · cada servicio pide su propia forma de pago (no se hereda) · v18: forma de pago obligatoria · v17: cierre de estadías, Noches en vez de Desde/Hasta, lista compacta, estado en el desplegable, Resolución sin detalle">
+<meta name="app-version" content="adicionales v35 · El anuncio (4 · 6 · 8 pax) de cada reserva sale de su asignación fija por reserva (la que deja Sincronizar desde KPI) y solo si no la tiene, del título de Airbnb; las fechas ocupadas y el anuncio de la reserva elegida ya no cambian si el título del anuncio rota. Nada más cambia. · v34 · Aviso al guardar un cobro que parece repetido (mismo servicio y valor en la reserva, líneas iguales en el formulario, o más de lo que dice el CSV de Airbnb): se confirma con un toque, no bloquea · v33 · Resoluciones del CSV: cada resolución de Airbnb (CLA-…) cuenta una sola vez (la más reciente); la alerta avisa también cuando lo registrado supera al CSV («Registrado de más») y deja en «Pendiente de CSV», sin alarma, las estadías posteriores al último CSV; comparación en centavos · v32 · «Una sola historia del dinero»: la ficha «Total» pasa a llamarse «Extras» (misma cifra) · v31 · Evolución del cobro con el componente común de gráficos (CBG v1.2) · v26 · botón No-show también en la reserva elegida (sirve para reservas anteriores al 1 oct) · v25 · el Simulador usa las mismas reservas que las fichas y deja fijo el no-show · v24 · la línea No-show trae «Reabrir reserva» en vez de lápiz y papelera · v23 · fichas: Reservas, Con servicios adicionales, Total, Promedio por reserva · v22 · No-show automático con Deshacer y candado · v21 · botón No-show igual en todas las pantallas · v20: ámbar con glow suave · v19 · cada servicio pide su propia forma de pago (no se hereda) · v18: forma de pago obligatoria · v17: cierre de estadías, Noches en vez de Desde/Hasta, lista compacta, estado en el desplegable, Resolución sin detalle">
 <link rel="icon" type="image/png" href="../Cima-Blanca-logo.png">
 <link rel="apple-touch-icon" href="../Cima-Blanca-logo.png">
 <meta name="theme-color" content="#0a2233">
@@ -1231,6 +1231,11 @@ function anuncioObj(v) { return ANUNCIOS.filter(x => x.v === v)[0]; }
 function anuncioN(v) { const a = anuncioObj(v); return a ? a.n : (v || ''); }
 /* v29 (10 nov 2026): el anuncio sale del catálogo HOMOLOGACION_LISTINGS (módulo «Anuncios»), no de palabras sueltas. Nombre desconocido = null → «por homologar». */
 function mapearAnuncio(txt) { return window.ListingsCB.alias(txt); }
+/* v35 (18 dic 2026): el anuncio (4 · 6 · 8 pax) de una reserva sale de su asignación fija (listing_fijo, la que deja Sincronizar desde KPI) y solo si no la tiene, del título de Airbnb; así un título que cambia o se repite no mueve la reserva de pax. */
+function anuncioDeReserva(r) {
+  if (r && r.listing_fijo === true) { const f = window.ListingsCB.alias(r.listing); if (f) return f; }
+  return mapearAnuncio(r && r.anuncio) || mapearAnuncio(r && r.listing);
+}
 function msg(t, c) { const m = $('msg'); m.className = 'msg' + (c ? ' ' + c : ''); m.textContent = t; }
 function numIn(v) { const n = parseFloat(String(v).replace(',', '.')); return isFinite(n) ? n : NaN; }
 
@@ -1327,7 +1332,7 @@ function construirReservas() {
   const m = {};
   RESERVAS.filter(r => r.origen !== 'Reserva directa').forEach(r => {
     const c = String(r.codigo_confirmacion || '').trim(); if (!c) return;
-    m[c] = { codigo: c, huesped: r.huesped || '', anuncio: mapearAnuncio(r.anuncio) || mapearAnuncio(r.listing), checkin: r.fecha_inicio || '', checkout: r.fecha_finalizacion || '', noches: r.noches || 0, origen: 'Airbnb', estado: r.cancelada_airbnb ? 'Cancelada por el huésped' : (r.estado || '') };
+    m[c] = { codigo: c, huesped: r.huesped || '', anuncio: anuncioDeReserva(r), checkin: r.fecha_inicio || '', checkout: r.fecha_finalizacion || '', noches: r.noches || 0, origen: 'Airbnb', estado: r.cancelada_airbnb ? 'Cancelada por el huésped' : (r.estado || '') };
   });
   DIRECTAS.forEach(d => {
     const t = d.tramos || []; if (!d.codigo || !t.length) return;
@@ -1636,7 +1641,7 @@ function ocupadasPara() {
   });
   try { const b = JSON.parse(localStorage.getItem('cimablanca_canc_data') || 'null'); ((b && b.bloqueos) || []).forEach(x => { if (x.fechaInicio && x.fechaFin && (x.anuncio === 'Todos' || x.anuncio === a)) out.push({ ini: x.fechaInicio, fin: x.fechaFin, etq: 'Bloqueo (' + (x.motivo || 'sin motivo') + ')' }); }); } catch (e) {}
   RESERVAS.forEach(r => {
-    if (r.origen === 'Reserva directa' || !r.fecha_inicio || !r.fecha_finalizacion || mapearAnuncio(r.anuncio) !== a || r.codigo_confirmacion === RES.codigo || lib[r.codigo_confirmacion]) return;
+    if (r.origen === 'Reserva directa' || !r.fecha_inicio || !r.fecha_finalizacion || anuncioDeReserva(r) !== a || r.codigo_confirmacion === RES.codigo || lib[r.codigo_confirmacion]) return;
     out.push({ ini: r.fecha_inicio, fin: r.fecha_finalizacion, etq: 'Airbnb ' + (r.codigo_confirmacion || '') + ' · ' + (r.huesped || '') });
   });
   return out;

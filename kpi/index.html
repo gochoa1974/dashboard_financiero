@@ -14,14 +14,15 @@
 <script src="../tema_cb_v1_2026-10-15_2125.js"></script>
 <script src="../listings_cb_v1_2026-11-10_1330.js"></script>
 <script src="../nombres_cb_v1_2026-12-17_1940.js"></script>
-<script src="../asignaciones_cb_v1_2026-12-17_2012.js"></script>
+<script src="../asignaciones_cb_v2_2026-12-18_0905.js"></script>
 <script src="../cancel_cb_v1_2026-11-26_1600.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<!-- v1.4 (18 dic 2026): «Asignar desde CSV de Airbnb»: eliges 4, 6 u 8 pax, subes el CSV (pagos hechos o pendientes) y cada código de reserva queda fijo en ese pax con su origen registrado (hoja ANUNCIO_RESERVA, columna Origen, Apps Script de Parámetros v9). El lápiz muestra el origen y quién lo registró. Filtro y aviso «pax por confirmar» (reservas que salen en su pax solo por el título). Librería asignaciones_cb v2. Nada de lo anterior cambia. -->
 <!-- v1.3 (17 dic 2026): el anuncio se asigna POR RESERVA (código de confirmación) a 4, 6 u 8 pax, no por título: si el título del anuncio cambia o se repite, la reserva sigue en su pax. Se guarda en la tabla ANUNCIO_RESERVA (Apps Script de Parámetros v8b), manda sobre el catálogo por título y Sincronizar v19 lo lleva al maestro. «También a las otras N reservas sin anuncio con este título» aplica en lote solo a las que hoy están sin anuncio. Necesita asignaciones_cb_v1_2026-12-17_2012.js. No cambia ninguna cifra. -->
 <!-- v1.2 (17 dic 2026): en cada reserva hay un lápiz junto al nombre (corregir nombre y apellido, se guarda por código de reserva en la tabla NOMBRES_CORREGIDOS del Apps Script de Parámetros v8) y otro junto al anuncio (asignar a 4, 6 u 8 pax en el catálogo de Anuncios). Solo se ven con permiso de Parámetros. Necesita nombres_cb_v1_2026-12-17_1940.js. No cambia ninguna cifra. -->
 <!-- v1.1 (17 dic 2026): Reservas marca con una etiqueta los nombres sin apellido, con apellido incompleto o raros (comas / dos personas) y las reservas sin anuncio; botones «Ver solo nombres por revisar» y «Ver solo reservas sin anuncio»; limpia las marcas invisibles de dirección del nombre. No cambia ninguna cifra. -->
-<!-- KPI v1.3 (17 dic 2026): pantalla nueva, con su propia tarjeta en la barra (KPI · Hoy · Dinero · Reservas · Hotelería) y en el Dashboard. No cambia ni quita nada de las demás pantallas.
+<!-- KPI v1.4 (18 dic 2026): pantalla nueva, con su propia tarjeta en la barra (KPI · Hoy · Dinero · Reservas · Hotelería) y en el Dashboard. No cambia ni quita nada de las demás pantallas.
      Lee solo lo que la app ya guarda en este aparato: reservas y extras del maestro de Ingresos (cimablanca_ing_maestro), cancelaciones (cimablanca_canc_data), costo de limpieza de Parámetros (cb_hot_limp_v1),
      anuncios (cb_listings_v1) y gastos de la hoja Gastos (cb_gastos_base_v1 + cb_gastos_ops_v4). No escribe nada, salvo refrescar la copia del costo de limpieza que ya usa Hotelería.
      Vuelta atrás: borrar la carpeta kpi/ y poner los index.html anteriores de beta/ y dashboard/. -->
@@ -629,14 +630,14 @@ html.shopen,html.shopen body{overflow:hidden}
 .sh .shs{margin:10px 0 12px;font-size:13.5px;color:var(--ink2);font-weight:600;line-height:1.4}.sh .shs b{color:var(--ink)}
 .sh .ops{display:grid;gap:8px;margin:0 0 12px}
 .sh .sw{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:10px 14px;margin:0 0 12px;border:1.5px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);text-align:left}
-.sh .sw:hover:not(:disabled){border-color:var(--acc)}.sh .sw:disabled{opacity:.55}
+@media (hover:hover){.sh .sw:hover:not(:disabled){border-color:var(--acc)}}.sh .sw:disabled{opacity:.55}
 .sh .sw .tr{flex:none;position:relative;width:46px;height:28px;border-radius:99px;box-shadow:inset 0 0 0 2px var(--ink2);background:transparent}
 .sh .sw .tr i{position:absolute;top:5px;left:5px;width:18px;height:18px;border-radius:50%;background:var(--ink2)}
 .sh .sw[aria-checked="true"] .tr{background:var(--acc);box-shadow:none}.sh .sw[aria-checked="true"] .tr i{left:23px;background:var(--on-acc)}
 .sh .sw .tx{flex:1 1 auto;display:block}.sh .sw .tx b{display:block;font-size:14px;font-weight:700;line-height:1.3}
 .sh .sw .tx small{display:block;font-size:12.5px;color:var(--ink2);font-weight:600;margin-top:2px;line-height:1.35}
 .sh .opt{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:10px 14px;border:1.5px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);text-align:left}
-.sh .opt:hover:not(:disabled){border-color:var(--acc);background:var(--acc-soft)}
+@media (hover:hover){.sh .opt:hover:not(:disabled){border-color:var(--acc);background:var(--acc-soft)}}
 .sh .opt .dot{flex:none;width:12px;height:12px;border-radius:50%;background:var(--l1)}
 .sh .opt.l2 .dot{background:var(--l2)}.sh .opt.l3 .dot{background:var(--l3)}
 .sh .opt .tx{flex:1 1 auto;display:block}
@@ -671,6 +672,42 @@ html.shopen,html.shopen body{overflow:hidden}
   @keyframes cbup{from{transform:translateY(100%)}to{transform:none}}@media (max-width:639px){.sh.show:not(.fld){animation:cbup .22s ease-out}}
   .pen::before{transition:background .12s,box-shadow .12s}.shk.show{animation:cbfade .18s ease-out}@keyframes cbfade{from{opacity:0}to{opacity:1}}}
 
+/* v1.4 · asignar desde CSV de Airbnb + origen de cada asignación */
+.link.csvb{min-height:44px;padding:8px 14px;border-radius:99px;box-shadow:inset 0 0 0 1.5px var(--acc);color:var(--acc-ink);background:var(--acc-soft);font-weight:800}
+.link.csvb:hover{background:color-mix(in srgb,var(--acento) 22%,transparent)}
+.link.nfp{box-shadow:inset 0 0 0 1px var(--ink2);color:var(--ink2);background:transparent}
+.link.nfp[aria-pressed="true"]{background:var(--ink2);color:var(--card)}
+.sh .trz{margin:-4px 0 12px;font-size:12.5px;color:var(--ink2);font-weight:600;line-height:1.45;background:color-mix(in srgb,var(--ink) 5%,var(--card));border-radius:10px;padding:8px 10px;overflow-wrap:anywhere}
+.sh .trz b{color:var(--ink);font-weight:800}
+.sh .paso{display:flex;align-items:center;gap:8px;margin:14px 0 8px;font-size:13.5px;font-weight:800;color:var(--ink)}
+.sh .paso span{flex:none;width:22px;height:22px;border-radius:50%;display:inline-grid;place-items:center;background:var(--acc);color:var(--on-acc);font-size:12px;font-weight:800}
+.sh .opt[aria-pressed="true"]{border-color:var(--acc);background:var(--acc-soft)}
+.sh .arch{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
+.sh .arch li{display:flex;align-items:center;justify-content:space-between;gap:8px;border:1.5px solid var(--line);border-radius:12px;padding:4px 4px 4px 12px;min-height:52px}
+.sh .arch li.mal{border-color:var(--bad)}.sh .arch li.mal small{color:var(--bad);font-weight:700}
+.sh .arch li>span{display:block;min-width:0}.sh .arch b{display:block;font-size:13.5px;font-weight:700;overflow-wrap:anywhere;line-height:1.3}
+.sh .arch small{display:block;font-size:12.5px;color:var(--ink2);font-weight:600;line-height:1.35}
+.sh .qt{flex:none;min-height:44px;min-width:64px;border:0;background:transparent;color:var(--acc-ink);font-weight:800;font-size:13.5px;border-radius:10px}
+.sh .qt:hover:not(:disabled){background:var(--acc-soft)}.sh .qt:disabled{opacity:.45}
+.sh .res{list-style:none;margin:0 0 4px;padding:10px 12px;display:grid;gap:6px;background:color-mix(in srgb,var(--ink) 5%,var(--card));border-radius:12px;font-size:13.5px;font-weight:600;line-height:1.35}
+.sh .res li b{font-weight:800;font-variant-numeric:tabular-nums}
+.sh .res li.cambia{color:var(--warn)}.sh .res li.cambia b{color:var(--warn)}
+.sh .det{margin:8px 0 0;border:1.5px solid var(--line);border-radius:12px;padding:0 12px}
+.sh .det summary{min-height:44px;display:flex;align-items:center;font-size:13.5px;font-weight:800;cursor:pointer;color:var(--acc-ink)}
+.sh .cmb{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:2px;max-height:180px;overflow:auto}
+.sh .cmb li{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;font-weight:600;padding:6px 0;border-top:1px solid var(--line2)}
+.sh .cmb li:first-child{border-top:0}.sh .cmb small{flex:none;color:var(--warn);font-weight:700;text-align:right}
+.sh .cmb li.mas{color:var(--ink2);justify-content:center}
+@media (min-width:640px){.sh:has(.arch),.sh:has(#csvg){width:min(520px,calc(100vw - 32px))}}
+/* zona táctil de 44 px también en «Abrir todos los meses» y «Cerrar todos» (v1.4) */
+#exp,#col{min-height:44px}
+
+/* los botones de filtro quedan alineados a la izquierda aunque pasen a otra línea */
+.fbts .link+.link{margin-left:0}
+/* una cifra de dinero nunca se parte en dos líneas; en pantallas muy angostas baja un poco el tamaño (v1.4) */
+.tile .v{overflow-wrap:normal;white-space:nowrap}
+@media (max-width:360px){.tile .v{font-size:clamp(16px,5.6vw,20px)}}
+
 </style>
 </head>
 <body>
@@ -696,7 +733,7 @@ html.shopen,html.shopen body{overflow:hidden}
 
   <div class="tools">
     <div class="search"><input type="search" id="q" placeholder="Buscar huésped o código" aria-label="Buscar huésped o código" autocomplete="off"></div>
-    <div class="fbts"><button class="link nfb" id="nfb" type="button" aria-pressed="false" hidden></button><button class="link nfb" id="nab" type="button" aria-pressed="false" hidden></button></div><div><button class="link" id="exp" type="button">Abrir todos los meses</button><button class="link" id="col" type="button">Cerrar todos</button></div>
+    <div class="fbts"><button class="link nfb" id="nfb" type="button" aria-pressed="false" hidden></button><button class="link nfb" id="nab" type="button" aria-pressed="false" hidden></button><button class="link nfb nfp" id="npb" type="button" aria-pressed="false" hidden></button><button class="link csvb" id="csvb" type="button" data-pc="" hidden>Asignar desde CSV de Airbnb</button></div><div><button class="link" id="exp" type="button">Abrir todos los meses</button><button class="link" id="col" type="button">Cerrar todos</button></div>
   </div>
 
   <div id="out"></div>
@@ -821,7 +858,9 @@ function kpiAvisos(){
   var h="",n=0;DATA.forEach(function(r){if(!r.l)n++;});
   if(SIN_GAS)h+='<div class="aviso">Los gastos todavía no se han leído en este aparato: Gastos, Resultado y limpieza no se muestran. <a href="../gastos/">Abrir Gastos</a></div>';
   var pen=false;try{pen=!!window.AsignacionesCB&&(!window.CB||typeof CB.puede!=="function"||CB.puede("parametros"));}catch(e){}
+  var np=0;DATA.forEach(function(r){if(r.l&&!r.lf)np++;});
   if(n)h+='<div class="aviso" data-av="an">'+n+(n===1?' reserva no tiene':' reservas no tienen')+' anuncio asignado.'+(pen?' Toca el lápiz junto a «Sin anuncio» y elige 4, 6 u 8 pax.':' Pide a quien tenga permiso de Parámetros que las asigne.')+'</div>';
+  if(np)h+='<div class="aviso" data-av="np">'+np+(np===1?' reserva sale':' reservas salen')+' en su pax solo por el título del anuncio (no está confirmado).'+(pen?' Toca «Asignar desde CSV de Airbnb» o el lápiz para dejarlo fijo.':' Pide a quien tenga permiso de Parámetros que lo confirme.')+'</div>';
   $k("avisos").innerHTML=h;}
 function kpiVacio(t,p,irA,txt){
   $k("kpiApp").hidden=true;var v=$k("vacio");v.hidden=false;
@@ -868,7 +907,7 @@ const dd=(a,b)=>Math.round((Date.parse(b)-Date.parse(a))/864e5);
 const MESES=[...new Set(DATA.map(r=>mk(r.ci)))].sort();
 const LAST=MESES[MESES.length-1];
 
-const S={tab:"kpi",per:TODAY.slice(0,4),mes:LAST,desde:MINF,hasta:new Date(Date.UTC(+LAST.slice(0,4),+LAST.slice(5),0)).toISOString().slice(0,10),q:"",open:null,wide:true,panel:false,col:"one",base:"aj",sel:{},selD:null,ov:"lista",hAn:"all",nm:3,nf:false,na:false};
+const S={tab:"kpi",per:TODAY.slice(0,4),mes:LAST,desde:MINF,hasta:new Date(Date.UTC(+LAST.slice(0,4),+LAST.slice(5),0)).toISOString().slice(0,10),q:"",open:null,wide:true,panel:false,col:"one",base:"aj",sel:{},selD:null,ov:"lista",hAn:"all",nm:3,nf:false,na:false,np:false};
 const YRS=[TODAY.slice(0,4),String(+TODAY.slice(0,4)-1)];
 const PERS=()=>[["mes","Actual"],[S.nm+"m",S.nm+" meses"],...YRS.map(y=>[y,y]),["todo","Todo"]];
 const isNM=k=>/^\d+m$/.test(k);
@@ -885,7 +924,7 @@ function rango(){
 }
 function lista(){
   const [a,b]=rango(),q=S.q.trim().toLowerCase();
-  return DATA.filter(r=>r.ci>=a&&r.ci<=b&&(!S.nf||r.nf)&&(!S.na||!r.l)&&(!q||(r.g+" "+(r.hn||"")).toLowerCase().includes(q)||r.c.toLowerCase().includes(q)));
+  return DATA.filter(r=>r.ci>=a&&r.ci<=b&&(!S.nf||r.nf)&&(!S.na||!r.l)&&(!S.np||!r.lf)&&(!q||(r.g+" "+(r.hn||"")).toLowerCase().includes(q)||r.c.toLowerCase().includes(q)));
 }
 function med(a){if(!a.length)return null;const s=a.slice().sort((x,y)=>x-y),n=s.length;return n%2?s[(n-1)/2]:(s[n/2-1]+s[n/2])/2;}
 function resumen(rs){
@@ -993,13 +1032,13 @@ function tarjetas(gs){
 }
 function enPer(f){const [a,b]=rango();return DATA.filter(r=>f(r)&&r.ci>=a&&r.ci<=b).length;}
 function filBoton(id,flag,f,txt,on){const b=$(id);if(!b)return;const n=enPer(f);if(S[flag]&&!n)S[flag]=false;b.hidden=!n&&!S[flag];b.textContent=S[flag]?on:txt+" ("+n+")";b.setAttribute("aria-pressed",S[flag]?"true":"false");}
-function nfBoton(){filBoton("nfb","nf",r=>r.nf,"Ver solo nombres por revisar","Quitar filtro: nombres por revisar");filBoton("nab","na",r=>!r.l,"Ver solo reservas sin anuncio","Quitar filtro: sin anuncio");}
+function nfBoton(){filBoton("nfb","nf",r=>r.nf,"Ver solo nombres por revisar","Quitar filtro: nombres por revisar");filBoton("nab","na",r=>!r.l,"Ver solo reservas sin anuncio","Quitar filtro: sin anuncio");filBoton("npb","np",r=>!r.lf,"Ver solo reservas con pax por confirmar","Quitar filtro: pax por confirmar");}
 function renderRes(){
   nfBoton();
   const rs=lista();
   renderTiles(rs);
   const gs=grupos(rs);
-  if(S.open===null)S.open=new Set(S.q.trim()||S.nf||S.na?gs.map(g=>g.k):[]);
+  if(S.open===null)S.open=new Set(S.q.trim()||S.nf||S.na||S.np?gs.map(g=>g.k):[]);
   if(!gs.length){$("out").innerHTML=`<div class="vacio"><b>No hay reservas en este período</b>${S.q?"Prueba con otro nombre o código.":"Elige otro período o mira todo el historial."}<div style="margin-top:10px"><button class="pill" id="vt" type="button">Ver todo el historial</button></div></div>`;const v=$("vt");if(v)v.onclick=()=>{S.per="todo";S.q="";$("q").value="";S.open=null;render();};}
   else $("out").innerHTML=(S.wide?tabla(gs):tarjetas(gs));
   document.querySelectorAll("[data-m]").forEach(el=>{
@@ -1756,9 +1795,11 @@ try{matchMedia("(max-width:560px)").addEventListener("change",()=>{if(S.tab==="o
 $("q").oninput=e=>{S.q=e.target.value;S.open=null;render();};
 $("nfb").onclick=()=>{S.nf=!S.nf;S.open=null;render();};
 $("nab").onclick=()=>{S.na=!S.na;S.open=null;render();};
+$("npb").onclick=()=>{S.np=!S.np;S.open=null;render();};
 $("exp").onclick=()=>{S.open=new Set(grupos(lista()).map(g=>g.k));render();};
 $("col").onclick=()=>{S.open=new Set();render();};
-/* ===== v1.3 · lápices en cada reserva: corregir el nombre y asignar el anuncio (4 · 6 · 8 pax) =====
+/* ===== v1.4 · lápices en cada reserva (nombre y anuncio 4 · 6 · 8 pax) + asignar por CSV de Airbnb + origen de cada asignación =====
+   v1.4: «Asignar desde CSV de Airbnb» (eliges 4, 6 u 8 pax y subes el CSV; cada código queda fijo en ese pax) y el origen de cada asignación queda registrado (CSV · lápiz · lote). Filtro «pax por confirmar».
    Nombre → tabla NOMBRES_CORREGIDOS (Apps Script de Parámetros v8), por código de reserva.
    Anuncio → tabla ANUNCIO_RESERVA (Apps Script de Parámetros v8b), por código de reserva: la reserva queda en 4, 6 u 8 pax aunque el título del anuncio cambie o se repita. Manda sobre el catálogo por título.
    Los dos solo se ven con permiso de Parámetros. Aquí no se calcula ninguna cifra: cambian la etiqueta de la reserva y todo se vuelve a pintar. */
@@ -1800,13 +1841,16 @@ function shCerrar(sinFoco){if(!SH.on)return;SH.on=false;SH.busy=false;SH.k.class
 function volver(t,c,ret){const b=document.querySelector(`[data-p${t}="${c}"]`)||(ret&&document.contains(ret)?ret:null);if(b)b.focus({preventScroll:true});}
 /* guardado ok: se cierra la hoja, se vuelve a pintar y el foco vuelve al lápiz de la misma reserva */
 function listo(){const t=SH.t,c=SH.c;shCerrar(true);avisos();render();S.fl=null;volver(t,c,null);}
-function shDib(foco){SH.e.setAttribute("aria-busy",SH.busy?"true":"false");if(SH.t==="a")shAn(foco);else shNm(foco);}
+function shDib(foco){SH.e.setAttribute("aria-busy",SH.busy?"true":"false");if(SH.t==="a")shAn(foco);else if(SH.t==="c")shCsv(foco);else shNm(foco);}
 const shX=`<button type="button" class="x" id="shx" aria-label="Cerrar">${`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>`}</button>`;
 function shBase(){const x=$("shx");if(x)x.onclick=()=>{if(!SH.busy)shCerrar();};const c=$("shc");if(c)c.onclick=()=>{if(!SH.busy)shCerrar();};}
 
 /* ---- anuncio: se elige por capacidad (4 · 6 · 8 pax) y se guarda POR RESERVA; el título del anuncio puede variar ---- */
 const up=c=>String(c||"").toUpperCase();
 function asgMapa(){return window.AsignacionesCB?AsignacionesCB.mapa():{};}
+function origDe(c){const d=window.AsignacionesCB&&AsignacionesCB.detalle?AsignacionesCB.detalle(c):null;return d&&d.origen?String(d.origen):"";}
+/* «2026-12-18 09:10:00» → «18 dic · 09:10» */
+function cuando(t){const m=/^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2})/.exec(String(t||""));return m?dShort(m[1])+" · "+m[2]:"";}
 function opsAn(){const b=(window.ListingsCB&&ListingsCB.anuncios())||[];return b.map(a=>({v:a.v,l:digA(a.alias||a.v),cap:a.cap,alias:a.alias,nombre:a.nombre})).filter(a=>a.l).sort((a,b)=>a.cap-b.cap);}
 /* otras reservas con el mismo título de Airbnb que figuran igual que esta (sin anuncio, o con el mismo pax por el título) y NO están fijas: solo ellas entran en «aplicar también». Las ya fijas nunca se tocan en lote. */
 function otrosDe(r){const t=nk(r.an);return t?DATA.filter(x=>x.c!==r.c&&!x.lf&&x.l===r.l&&nk(x.an)===t):[];}
@@ -1814,12 +1858,14 @@ function rangoMeses(ds){ds=ds.map(x=>x.ci).sort();const a=ds[0].slice(0,7),z=ds[
 function shAn(foco){
   const r=DATA.find(x=>x.c===SH.c);if(!r){shCerrar();return;}
   const ot=otrosDe(r),n=ot.length,lote=SH.sw&&n,cur=r.l,fijo=!!r.lf,ops=opsAn(),curOp=ops.find(o=>o.l===cur);
+  const dt=window.AsignacionesCB&&AsignacionesCB.detalle?AsignacionesCB.detalle(r.c):null;
+  const trz=fijo?`<p class="trz"><b>Origen:</b> ${esc(dt&&dt.origen?dt.origen:"sin registrar (se asignó antes de registrar el origen)")}${dt&&(dt.editado_en||dt.editado_por)?`<br><b>Registrado:</b> ${esc([cuando(dt.editado_en),dt.editado_por].filter(Boolean).join(" · "))}`:""}</p>`:"";
   const est=fijo?`Asignada por ti a <b>${curOp?curOp.cap+" pax":"este anuncio"}</b>. Queda fija aunque cambie el título del anuncio.`
     :cur?`Hoy sale como <b>${curOp?curOp.cap+" pax":"este anuncio"}</b> según el título de Airbnb. Elígelo para dejarlo fijo en esta reserva.`
     :`Esta reserva no tiene anuncio. Elige a cuál pertenece: queda fija aunque cambie el título del anuncio.`;
   SH.e.innerHTML=`<div class="hd"><h2 id="sht">¿A qué anuncio pertenece?</h2>${shX}</div>
    <div class="shq"><small>Reserva</small><b>${esc(r.hn||r.g)} · ${dShort(r.ci)} → ${dShort(r.co)}</b>${r.an?`<span>Título en Airbnb: ${esc(r.an)}</span>`:""}</div>
-   <p class="shs">${est}</p>
+   <p class="shs">${est}</p>${trz}
    ${n?`<button type="button" class="sw" id="shsw" role="switch" aria-checked="${SH.sw?"true":"false"}" ${SH.busy?"disabled":""}><span class="tr" aria-hidden="true"><i></i></span><span class="tx"><b>También a ${n===1?"la otra reserva":"las otras "+n+" reservas"} ${cur?"con este título que no están fijas":"sin anuncio con este título"}</b><small>${cur?`Hoy figuran como ${curOp?curOp.cap+" pax":"este anuncio"} por el título (${rangoMeses(ot)}). Las ya fijas no cambian.`:`Solo las que hoy están «Sin anuncio» (${rangoMeses(ot)}). Las demás no cambian.`}</small></span></button>`:""}
    ${SH.err?`<p class="err" role="alert">${esc(SH.err)}</p>`:""}
    <div class="ops" role="group" aria-label="Anuncios">${ops.map(o=>{const es=cur===o.l,dis=SH.busy||(es&&fijo&&!lote);return `<button type="button" class="opt l${o.l}" data-v="${esc(o.v)}" ${es?'aria-current="true"':""} ${dis?"disabled":""}><i class="dot" aria-hidden="true"></i><span class="tx"><b>${o.cap} pax</b><small>${esc(o.alias)} · ${esc(o.nombre)}</small></span>${es?`<span class="cur">${fijo?"Actual · fijo":"Actual · por título"}</span>`:""}</button>`;}).join("")}</div>
@@ -1835,8 +1881,8 @@ function aplicaAsg(){const m=asgMapa();let c=false;DATA.forEach(x=>{const a=m[up
 function asignarAn(r,op){
   if(!op||SH.busy)return;
   const lote=[r].concat(SH.sw?otrosDe(r):[]),prior=asgMapa();
-  const items=lote.map(x=>({codigo:x.c,alias:op.v,titulo:x.an,antes:prior[up(x.c)]||""}));
-  const snap=lote.map(x=>({c:x.c,l:x.l,lf:x.lf||0,pa:prior[up(x.c)]||""}));
+  const items=lote.map(x=>({codigo:x.c,alias:op.v,titulo:x.an,antes:prior[up(x.c)]||"",origen:x.c===r.c?"KPI · lápiz":"KPI · lote por título"}));
+  const snap=lote.map(x=>({c:x.c,l:x.l,lf:x.lf||0,pa:prior[up(x.c)]||"",po:origDe(x.c)}));
   SH.busy=true;SH.err="";shDib(false);
   AsignacionesCB.asignar(items).then(j=>{
     const om=new Set((j.omitidas||[]).map(o=>up(o.codigo))),hechos=snap.filter(s=>!om.has(up(s.c)));
@@ -1852,14 +1898,103 @@ function asignarAn(r,op){
 function deshacerAn(hechos,op){
   const con=hechos.filter(s=>s.pa),sin=hechos.filter(s=>!s.pa);
   let p=Promise.resolve();
-  if(con.length)p=p.then(()=>AsignacionesCB.asignar(con.map(s=>({codigo:s.c,alias:s.pa,antes:op.v}))));
-  if(sin.length)p=p.then(()=>AsignacionesCB.asignar(sin.map(s=>({codigo:s.c,alias:"",antes:op.v})),true));
+  if(con.length)p=p.then(()=>AsignacionesCB.asignar(con.map(s=>({codigo:s.c,alias:s.pa,antes:op.v,origen:s.po||"KPI · deshacer"}))));
+  if(sin.length)p=p.then(()=>AsignacionesCB.asignar(sin.map(s=>({codigo:s.c,alias:"",antes:op.v,origen:"KPI · deshacer"})),true));
   p.then(()=>{const by=new Map(DATA.map(x=>[x.c,x]));
     con.forEach(s=>{const x=by.get(s.c);if(x){x.l=digA(s.pa);x.lf=1;}});
     sin.forEach(s=>{const x=by.get(s.c);if(x){x.l=s.l;x.lf=s.lf;}});
     S.fl=new Set(hechos.map(s=>s.c));avisos();render();S.fl=null;
     aviso(hechos.length===1?"Se deshizo: vuelve a su anuncio anterior":"Se deshizo: "+hechos.length+" reservas vuelven a su anuncio anterior");},
     e=>aviso("No se pudo deshacer: "+errTxt(e)));
+}
+
+
+/* ---- v1.4 · asignar por CSV de Airbnb: eliges el pax (4 · 6 · 8) y subes el CSV; cada código de reserva queda FIJO en ese pax, con su origen ---- */
+/*CSV-PURO-INI*/
+function csvParse(t){const rows=[];let row=[],f="",q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++;}else q=false;}else f+=c;}else if(c==='"')q=true;else if(c===","){row.push(f);f="";}else if(c==="\n"||c==="\r"){if(c==="\r"&&t[i+1]==="\n")i++;row.push(f);f="";if(row.length>1||row[0]!=="")rows.push(row);row=[];}else f+=c;}if(f!==""||row.length){row.push(f);if(row.length>1||row[0]!=="")rows.push(row);}return rows;}
+const hnk=s=>String(s==null?"":s).normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\s+/g," ").trim().toLowerCase();
+/* {nombre, filas, cods: Map(CÓDIGO → {g, an}), err}. Toma toda fila con código de confirmación (reservación o pago de la resolución): la reserva es la misma. */
+function csvLeer(nombre,texto){
+  const out={nombre:nombre,filas:0,cods:new Map(),err:""},R=csvParse(String(texto||"").replace(/^\uFEFF/,""));
+  if(R.length<2){out.err="El archivo está vacío.";return out;}
+  const H=R[0].map(hnk),ix=function(){for(let k=0;k<arguments.length;k++){const i=H.indexOf(hnk(arguments[k]));if(i>=0)return i;}return -1;};
+  const iC=ix("Código de confirmación","Confirmation code"),iG=ix("Huésped","Guest"),iA=ix("Anuncio","Listing");
+  if(iC<0){out.err="Este archivo no es el CSV de ganancias de Airbnb: no encuentro la columna «Código de confirmación».";return out;}
+  R.slice(1).forEach(r=>{const c=String(r[iC]||"").trim().toUpperCase();if(!/^[A-Z0-9]{6,14}$/.test(c))return;out.filas++;
+    if(!out.cods.has(c))out.cods.set(c,{g:iG>=0?String(r[iG]||"").replace(/\s+/g," ").trim():"",an:iA>=0?String(r[iA]||"").replace(/\s+/g," ").trim():""});});
+  if(!out.cods.size)out.err="No encontré reservas con código en este archivo.";
+  return out;}
+/* une los archivos (sin repetir códigos) y clasifica cada código contra lo que la app muestra hoy.
+   porC: Map(CÓDIGO → fila de DATA); L = número de LST del pax elegido (1 · 2 · 3); asg = tabla de asignaciones */
+function csvClasif(archs,porC,L,asg){
+  const cods=new Map(),res={total:0,ya:[],tOk:[],cambian:[],sin:[],nuevas:[]};
+  archs.forEach(a=>{if(!a.err)a.cods.forEach((v,c)=>{if(!cods.has(c))cods.set(c,v);});});
+  cods.forEach((v,c)=>{const r=porC.get(c);res.total++;
+    if(!r)res.nuevas.push({c,v});
+    else if(r.lf&&r.l===L)res.ya.push({c,v,r});
+    else if(r.lf)res.cambian.push({c,v,r,de:"fijo"});
+    else if(!r.l)res.sin.push({c,v,r});
+    else if(r.l===L)res.tOk.push({c,v,r});
+    else res.cambian.push({c,v,r,de:"título"});});
+  res.cods=cods;return res;}
+/*CSV-PURO-FIN*/
+let CSV={pax:0,arch:[],err:"",lee:false};
+function csvNuevo(){CSV={pax:0,arch:[],err:"",lee:false};}
+function csvPorC(){const m=new Map();DATA.forEach(r=>m.set(up(r.c),r));return m;}
+function csvOrigen(op){const nm=CSV.arch.filter(a=>!a.err).map(a=>a.nombre.replace(/\.csv$/i,"")).join(", ");return ("CSV Airbnb · "+op.cap+" pax · "+nm).slice(0,120);}
+const paxTxt=l=>{const o=opsAn().find(x=>x.l===l);return o?o.cap+" pax":"sin anuncio";};
+function shCsv(foco){
+  const ops=opsAn(),op=ops.find(o=>o.cap===CSV.pax),buenos=CSV.arch.filter(a=>!a.err);
+  const cl=op&&buenos.length?csvClasif(CSV.arch,csvPorC(),op.l,asgMapa()):null;
+  const nCambian=cl?cl.cambian.length:0,lista=cl&&cl.cambian.length?cl.cambian.slice(0,60):[];
+  const fila=(n,t,cls)=>n?`<li${cls?` class="${cls}"`:""}><b>${n}</b> ${t}</li>`:"";
+  SH.e.innerHTML=`<div class="hd"><h2 id="sht">Asignar desde CSV de Airbnb</h2>${shX}</div>
+   <p class="shs" style="margin-top:0">Cada reserva del CSV queda <b>fija</b> en el pax que elijas, aunque el título del anuncio cambie. Sirve el CSV de pagos hechos y el de pagos pendientes.</p>
+   <p class="paso"><span>1</span>¿De qué anuncio es el CSV?</p>
+   <div class="ops" role="group" aria-label="Anuncio del CSV">${ops.map(o=>`<button type="button" class="opt l${o.l}" data-px="${o.cap}" aria-pressed="${CSV.pax===o.cap?"true":"false"}" ${SH.busy?"disabled":""}><i class="dot" aria-hidden="true"></i><span class="tx"><b>${o.cap} pax</b><small>${esc(o.alias)} · ${esc(o.nombre)}</small></span>${CSV.pax===o.cap?`<span class="cur">Elegido</span>`:""}</button>`).join("")}</div>
+   <p class="paso"><span>2</span>Sube el CSV</p>
+   <input type="file" id="csvf" accept=".csv,text/csv,application/vnd.ms-excel,text/plain" multiple hidden>
+   <button type="button" class="sbtn" id="csvb2" ${SH.busy||CSV.lee?"disabled":""}>${CSV.arch.length?"Agregar otro CSV":"Elegir archivo CSV"}</button>
+   ${CSV.arch.length?`<ul class="arch">${CSV.arch.map((a,i)=>`<li${a.err?' class="mal"':""}><span><b>${esc(a.nombre)}</b><small>${a.err?esc(a.err):a.cods.size+(a.cods.size===1?" reserva":" reservas")}</small></span><button type="button" class="qt" data-qa="${i}" aria-label="Quitar ${esc(a.nombre)}" ${SH.busy?"disabled":""}>Quitar</button></li>`).join("")}</ul>`:""}
+   ${CSV.err?`<p class="err" role="alert">${esc(CSV.err)}</p>`:""}
+   ${cl?`<p class="paso"><span>3</span>Revisa y asigna</p>
+   <ul class="res" aria-label="Resumen">${fila(cl.total,"reservas distintas en el CSV")}${fila(cl.ya.length,"ya estaban fijas en "+op.cap+" pax (solo se anota el origen)")}${fila(cl.tOk.length,"salían en "+op.cap+" pax por el título: quedan fijas")}${fila(cl.sin.length,"estaban sin anuncio: quedan en "+op.cap+" pax")}${fila(nCambian,"cambian a "+op.cap+" pax","cambia")}${fila(cl.nuevas.length,"aún no están en la app (quedan listas para cuando se sincronicen)")}</ul>
+   ${nCambian?`<details class="det" ${nCambian<=8?"open":""}><summary>Ver las ${nCambian} que cambian</summary><ul class="cmb">${lista.map(x=>`<li><span>${esc(x.r.hn||x.r.g||x.v.g)} · ${dShort(x.r.ci)}</span><small>${paxTxt(x.r.l)} → ${op.cap} pax${x.de==="fijo"?" · estaba fija":""}</small></li>`).join("")}${nCambian>lista.length?`<li class="mas">y ${nCambian-lista.length} más</li>`:""}</ul></details>`:""}`:""}
+   ${SH.err?`<p class="err" role="alert">${esc(SH.err)}</p>`:""}
+   <div class="acts"><button type="button" class="sbtn p" id="csvg" ${!cl||SH.busy?"disabled":""}>${cl?`Asignar ${cl.total} ${cl.total===1?"reserva":"reservas"} a ${op.cap} pax`:"Asignar"}</button><button type="button" class="sbtn" id="shc" ${SH.busy?"disabled":""}>Cancelar</button></div>
+   <p class="nota">Se guarda para toda la app, con el origen «CSV Airbnb». Las demás pantallas lo muestran después de <a href="../sincronizar/">Sincronizar</a>. Puedes deshacerlo justo después.</p>`;
+  shBase();
+  SH.e.querySelectorAll("[data-px]").forEach(b=>b.onclick=()=>{CSV.pax=+b.dataset.px;SH.err="";shDib(false);const n=SH.e.querySelector(`[data-px="${CSV.pax}"]`);if(n)n.focus({preventScroll:true});});
+  const fi=$("csvf"),bt=$("csvb2");
+  if(bt)bt.onclick=()=>fi.click();
+  if(fi)fi.onchange=()=>csvArchivos([...fi.files]);
+  SH.e.querySelectorAll("[data-qa]").forEach(b=>b.onclick=()=>{CSV.arch.splice(+b.dataset.qa,1);CSV.err="";SH.err="";shDib(false);const n=$("csvb2");if(n)n.focus({preventScroll:true});});
+  const g=$("csvg");if(g)g.onclick=()=>csvAsignar(op,cl);
+  if(foco){const f=SH.e.querySelector(".opt:not(:disabled)")||$("shc");(f||SH.e).focus({preventScroll:true});}
+}
+function csvArchivos(fs){
+  if(!fs.length)return;CSV.err="";CSV.lee=true;shDib(false);
+  Promise.all(fs.map(f=>f.text().then(t=>csvLeer(f.name,t),()=>({nombre:f.name,filas:0,cods:new Map(),err:"No pude leer este archivo."})))).then(rs=>{
+    CSV.lee=false;
+    rs.forEach(a=>{const dup=CSV.arch.some(x=>x.nombre===a.nombre&&x.cods.size===a.cods.size&&!x.err&&!a.err);if(!dup)CSV.arch.push(a);});
+    if(rs.every(a=>a.err)&&rs.length)CSV.err=rs.length===1?rs[0].err:"Ningún archivo tiene reservas de Airbnb.";
+    shDib(false);const n=$("csvb2");if(n)n.focus({preventScroll:true});});
+}
+/* guarda por tandas (la librería parte en 400) y deja el origen en cada reserva; si se corta a medias dice cuántas alcanzó */
+function csvAsignar(op,cl){
+  if(!op||!cl||SH.busy)return;
+  const prior=asgMapa(),origen=csvOrigen(op),items=[],snap=[];
+  cl.cods.forEach((v,c)=>{const r=csvPorC().get(c),pa=prior[c]||"";items.push({codigo:c,alias:op.v,titulo:v.an,antes:pa,origen:origen});snap.push({c:c,l:r?r.l:0,lf:r?(r.lf||0):0,pa:pa,po:origDe(c)});});
+  SH.busy=true;SH.err="";shDib(false);
+  AsignacionesCB.asignar(items,false,origen).then(j=>{
+    const om=new Set((j.omitidas||[]).map(o=>up(o.codigo))),hechos=snap.filter(s=>!om.has(up(s.c)));
+    if(!hechos.length){SH.busy=false;SH.err="Estas reservas ya se habían cambiado desde otro aparato. Ya las actualicé: sube el CSV otra vez.";aplicaAsg();avisos();render();shDib(false);return;}
+    const by=new Map(DATA.map(x=>[x.c,x]));hechos.forEach(s=>{const x=by.get(s.c);if(x){x.l=op.l;x.lf=1;}});
+    S.fl=new Set(hechos.map(s=>s.c));listo();
+    aviso(`${hechos.length===1?"1 reserva":hechos.length+" reservas"} → ${op.cap} pax · origen CSV Airbnb${om.size?` · ${om.size} ya había${om.size===1?"":"n"} cambiado en otro aparato`:""}`,()=>deshacerAn(hechos,op));
+    if(om.size)aplicaAsg();
+  },e=>{SH.busy=false;const p=e&&e.parcial;SH.err=p&&p.aplicadas?`Se cortó a la mitad: se guardaron ${p.aplicadas} de ${items.length}. Vuelve a subir el mismo CSV para terminar (las ya guardadas no se repiten). ${errTxt(e)}`:errTxt(e);
+    aplicaAsg();avisos();render();shDib(false);});
 }
 
 /* ---- nombre ---- */
@@ -1920,6 +2055,8 @@ function deshacerNm(r,prev,actual,eraRestaurado){
 /* ---- clics (delegado: las filas se vuelven a pintar) ---- */
 document.addEventListener("click",e=>{const b=e.target.closest?e.target.closest("[data-pn],[data-pa]"):null;if(!b)return;e.stopPropagation();
   if(b.dataset.pn)shAbrir("n",b.dataset.pn,b);else shAbrir("a",b.dataset.pa,b);});
+/* botón «Asignar desde CSV de Airbnb» (solo con permiso de Parámetros) */
+(function(){const b=$("csvb");if(!b)return;if(!puedeAn()){b.hidden=true;return;}b.hidden=false;b.onclick=()=>{csvNuevo();shAbrir("c","",b);};})();
 /* si otro aparato corrigió nombres y la copia se refresca en segundo plano, se aplican (nunca se quita una corrección sola) */
 addEventListener("cb-nombres",()=>{if(!window.NombresCB)return;const m=NombresCB.mapa();let c=false;DATA.forEach(r=>{const x=m[String(r.c).toUpperCase()];if(x&&x.nombre&&NombresCB.limpio(x.nombre)!==r.hn){aplicaNm(r,NombresCB.limpio(x.nombre),1,1);c=true;}});if(c&&!SH.on)render();});
 /* si otro aparato asignó anuncios y la copia se refresca en segundo plano, se aplican (nunca se quita una asignación sola) */

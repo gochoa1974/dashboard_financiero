@@ -6,12 +6,13 @@
 <script src="../auth.js"></script>
 <script src="../listings_cb_v1_2026-11-10_1330.js"></script>
 <script src="../nombres_cb_v1_2026-12-17_1940.js"></script>
-<script src="../asignaciones_cb_v1_2026-12-17_2012.js"></script>
+<script src="../asignaciones_cb_v2_2026-12-18_0905.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cima Blanca · Sincronizar con Drive</title>
 <meta name="theme-color" content="#0a2233">
 <link rel="stylesheet" href="../estilos_cb_v1_2026-10-15_2125.css">
 <script src="../tema_cb_v1_2026-10-15_2125.js"></script>
+<!-- v20 (18 dic 2026, Ecuador): trazabilidad del anuncio por reserva. Cada reserva (y cada ingreso adicional) del maestro lleva ahora de dónde sale su pax: listing_origen = «CSV Airbnb · 6 pax · archivo», «KPI · lápiz», «KPI · lote por título», «Por título (catálogo de Anuncios)» o «Sin asignar» (con listing_fijo = true cuando la asignación es por reserva). El registro de Sincronizar muestra el resumen 4 · 6 · 8 pax, cuántas son fijas y cuántas salen solo por el título; el Excel suma las columnas Pax, Anuncio fijo y Origen del anuncio. Nada de lo anterior cambia. -->
 <!-- v19 (17 dic 2026, Ecuador): aplica al maestro el anuncio asignado por reserva desde KPI (hoja ANUNCIO_RESERVA del Apps Script de Parámetros v8b), por código de confirmación: listing = anuncio asignado (4, 6 u 8 pax) y listing_fijo = true; lo mismo en los ingresos adicionales de esa reserva. Manda sobre el catálogo por título: si el título de Airbnb cambia o se repite en otro anuncio, la reserva sigue en el pax que se le asignó. Si no se puede leer la tabla usa la última copia guardada o publica con el catálogo por título y lo avisa; nada de lo anterior cambia. -->
 <!-- v18 (17 dic 2026, Ecuador): aplica al maestro la tabla de nombres corregidos desde KPI (hoja NOMBRES_CORREGIDOS del Apps Script de Parámetros v8), por código de confirmación: huesped = nombre corregido, huesped_airbnb = nombre original, nombre_corregido = true. Va después de los nombres corregidos en Cancelaciones (v15) y los reemplaza si hay dos para el mismo código. Si no se puede leer, usa la copia guardada o publica con los nombres del CSV y lo avisa; nada de lo anterior cambia. -->
 <!-- v17 (27 nov 2026 12:20, Ecuador): arregla el aviso «Desactualizado» que no se quitaba. El modo automático solo miraba los CSV de Airbnb; ahora mira las mismas fuentes que el servidor (CSV de Pagados y Pendientes y las hojas de Directas y Adicionales), así que guardar un extra o una reserva directa vuelve a generar el resumen. Textos del modo automático ajustados. La lectura, validación y publicación no cambian; ING_VER sigue en 11. Vuelta atrás: v16. -->
@@ -912,6 +913,19 @@
     });
   }
 
+  /* v20: de dónde sale el pax de una reserva que NO tiene asignación fija */
+  function origenPorTitulo(r) {
+    var l = String(r.listing || "").trim();
+    if (!l || /^sin asignar$/i.test(l)) return "Sin asignar";
+    return r.origen === "Reserva directa" ? "Por nombre de la directa (catálogo de Anuncios)" : "Por título (catálogo de Anuncios)";
+  }
+  function paxDe(l) { var m = /^LST-0\d_(\d+)\s*pax/i.exec(String(l || "").trim()); return m ? +m[1] : 0; }
+  /* v20: línea de auditoría en el registro: cuántas reservas hay en cada pax y cuántas son fijas */
+  function resumenPax(master) {
+    var c = { 4: 0, 6: 0, 8: 0, 0: 0 }, fij = 0, tit = 0, sin = 0;
+    master.forEach(function (r) { var p = paxDe(r.listing); c[p in c ? p : 0]++; if (r.listing_fijo === true) fij++; else if (p) tit++; else sin++; });
+    log("Anuncio por reserva (pax): 4 pax = " + c[4] + " · 6 pax = " + c[6] + " · 8 pax = " + c[8] + " · sin asignar = " + c[0] + " · fijas por reserva: " + fij + " · solo por título: " + tit + (sin ? " · sin asignar: " + sin : "") + (tit ? " (las que salen por título se confirman en KPI → «Asignar desde CSV de Airbnb» o con el lápiz)" : " ✓"));
+  }
   /* v19: anuncio asignado por reserva desde KPI (hoja ANUNCIO_RESERVA). La clave es el código de confirmación en MAYÚSCULAS y nunca el título.
      Manda sobre el catálogo por título: el título puede cambiar o repetirse; la reserva se queda en el pax que se le asignó.
      Si no se puede leer la tabla se usa la última copia guardada en este aparato; si tampoco hay, el maestro se publica con el catálogo por título y el aviso lo dice. */
@@ -923,18 +937,23 @@
       return false;
     }).then(function () {
       var tabla = AS.mapa(), byCode = {}, n = 0, sin = 0, otro = 0, ex = 0, falta = [];
+      var origenDe = function (cod) { var d = AS.detalle ? AS.detalle(cod) : null; return d && d.origen ? String(d.origen) : "Asignado por reserva (origen sin registrar)"; };
       master.forEach(function (r) { byCode[String(r.codigo_confirmacion).toUpperCase()] = r; });
       Object.keys(tabla).forEach(function (cod) {
         var alias = tabla[cod], r = byCode[cod];
         if (!r) { falta.push(cod); return; }
         var antes = String(r.listing || "").trim();
         if (!antes || /^sin asignar$/i.test(antes)) sin++; else if (antes !== alias) otro++;
-        r.listing = alias; r.listing_fijo = true; n++;
+        r.listing = alias; r.listing_fijo = true; r.listing_origen = origenDe(cod); n++;
       });
       (adicionales || []).forEach(function (a) {
         var alias = tabla[String(a.codigo_confirmacion).toUpperCase()];
-        if (alias) { a.listing = alias; a.listing_fijo = true; ex++; }
+        if (alias) { a.listing = alias; a.listing_fijo = true; a.listing_origen = origenDe(String(a.codigo_confirmacion).toUpperCase()); ex++; }
       });
+      /* el resto: su pax sale del título de Airbnb (catálogo de Anuncios) o está sin asignar */
+      master.forEach(function (r) { if (r.listing_fijo !== true) r.listing_origen = origenPorTitulo(r); });
+      (adicionales || []).forEach(function (a) { if (a.listing_fijo !== true) { var rr = byCode[String(a.codigo_confirmacion).toUpperCase()]; a.listing_origen = rr ? (rr.listing_origen || "") : origenPorTitulo(a); } });
+      resumenPax(master);
       if (falta.length) log("Aviso: " + falta.length + " reserva(s) con anuncio asignado no están en los CSV (" + falta.slice(0, 5).join(", ") + (falta.length > 5 ? "…" : "") + "); no se aplicaron.");
       log(n ? ("Anuncios asignados desde KPI aplicados al maestro: " + n + " ✓" + (sin || otro ? " (" + sin + " estaban «Sin asignar» y " + otro + " apuntaban a otro anuncio por su título)" : "") + (ex ? " · " + ex + " ingreso(s) adicional(es) de esas reservas" : "")) : "Anuncios asignados desde KPI: ninguno pendiente de aplicar.");
       return n;
@@ -1096,6 +1115,9 @@
         "Noches": r.noches,
         "Fecha de reserva": r.fecha_reserva || "",
         "Anuncio interno": r.listing || "",
+        "Pax": paxDe(r.listing) || "",
+        "Anuncio fijo": r.listing_fijo === true ? "Sí" : "No",
+        "Origen del anuncio": r.listing_origen || "",
         "Huéspedes": r.huespedes || "",
         "Tarifa de limpieza": r.tarifa_limpieza || 0,
         "Tarifa por mascotas": r.tarifa_mascotas || 0,
@@ -1121,6 +1143,8 @@
         "Check-out": a.checkout || "",
         "Noches": a.noches == null ? "" : a.noches,
         "Anuncio interno": a.listing || "",
+        "Pax": paxDe(a.listing) || "",
+        "Origen del anuncio": a.listing_origen || "",
         "Monto": a.monto,
         "Medio de cobro": a.medio_cobro,
         "Archivo origen": a.archivo_origen

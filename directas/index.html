@@ -13,6 +13,7 @@
 <meta name="theme-color" content="#0a2233">
 <link rel="stylesheet" href="../estilos_cb_v1_2026-10-15_2125.css">
 <script src="../tema_cb_v1_2026-10-15_2125.js"></script>
+<!-- v18 (18 dic 2026): las fechas ocupadas del calendario usan el anuncio (4 · 6 · 8 pax) fijo de cada reserva de Airbnb (el que deja Sincronizar desde KPI) y solo si no lo tiene, el título; si el título rota no cambia. Nada más cambia. -->
 <!-- v17 (18 oct 2026, 21:10): campo obligatorio «Fecha de reserva» con calendario propio y botón «Hoy» (por defecto hoy; no posterior al check-in ni a hoy). Se envía como fechaReserva; requiere Apps Script Directas v5. -->
 <!-- v16 (15 oct 2026, 22:40): estilo unificado (Guía v1.1): tema compartido claro/oscuro, verde unificado, texto verde con contraste AA. Sin cambios de lógica. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -824,7 +825,7 @@ input[readonly]{opacity:.8;cursor:not-allowed}
   window.FechaUna = { montar, _abrir: () => cfg && abrir(cfg), _cerrar: cerrar };
 })();
 
-function mapA(t){return window.ListingsCB.alias(t);}function libres(){var s={};try{var d=JSON.parse(localStorage.getItem('cimablanca_canc_data')||'null');((d&&d.cancelaciones)||[]).forEach(function(c){if(c.codigo&&Number(c.nochesCuentan)===0&&Number(c.nochesLiberadas)>0)s[c.codigo]=1;});}catch(e){}return s;}
+function mapA(t){return window.ListingsCB.alias(t);}function anuncioDeRes(r){if(r&&r.listing_fijo===true){var f=window.ListingsCB.alias(r.listing);if(f)return f;}return mapA(r&&r.anuncio)||mapA(r&&r.listing);}function libres(){var s={};try{var d=JSON.parse(localStorage.getItem('cimablanca_canc_data')||'null');((d&&d.cancelaciones)||[]).forEach(function(c){if(c.codigo&&Number(c.nochesCuentan)===0&&Number(c.nochesLiberadas)>0)s[c.codigo]=1;});}catch(e){}return s;}
 function ocupDirectas(){
   var out=[],a=(typeof anuncio!=='undefined')?anuncio:'',lib=libres();
   (typeof RESERVAS!=='undefined'?RESERVAS:[]).forEach(function(r){
@@ -833,7 +834,7 @@ function ocupDirectas(){
   try{var b=JSON.parse(localStorage.getItem('cimablanca_canc_data')||'null');((b&&b.bloqueos)||[]).forEach(function(x){
     if(x.fechaInicio&&x.fechaFin&&(x.anuncio==='Todos'||x.anuncio===a))out.push({ini:x.fechaInicio,fin:x.fechaFin,etq:'Bloqueo ('+(x.motivo||'sin motivo')+')'});});}catch(e){}
   try{var c=JSON.parse(localStorage.getItem('cimablanca_canc_reservas_cache')||'null');((c&&c.reservas)||[]).forEach(function(r){
-    if(r.origen==='Reserva directa'||!r.fecha_inicio||!r.fecha_finalizacion||mapA(r.anuncio)!==a||lib[r.codigo_confirmacion])return;
+    if(r.origen==='Reserva directa'||!r.fecha_inicio||!r.fecha_finalizacion||anuncioDeRes(r)!==a||lib[r.codigo_confirmacion])return;
     out.push({ini:r.fecha_inicio,fin:r.fecha_finalizacion,etq:'Airbnb '+(r.codigo_confirmacion||'')+' · '+(r.huesped||'')});});}catch(e){}
   return out;}
 RangoFechas.montar({ ci: document.getElementById('ci'), co: document.getElementById('co'), titulo: 'Fechas de la estadía', ocupadas: ocupDirectas });

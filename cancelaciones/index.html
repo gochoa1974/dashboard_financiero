@@ -8,6 +8,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <meta name="robots" content="noindex, nofollow">
 <title>Cancelaciones y bloqueos · Cima Blanca</title>
+<!-- v10.4 (18 dic 2026): el anuncio (4 · 6 · 8 pax) de la reserva sale de su asignación fija por reserva (la que deja Sincronizar desde KPI) y solo si no la tiene, del título de Airbnb; las fechas ocupadas y el anuncio que se propone al elegir una reserva ya no cambian si el título rota. Nada más cambia. -->
 <!-- v10.3 (24 nov 2026): «Corregir nombre» opcional en la tarjeta: guarda el nombre corregido en huesped y el original de Airbnb en huespedAirbnb, ligados por código de confirmación; Sincronizar lo aplica al maestro. -->
 <!-- v10.2 (24 nov 2026): tarjeta «Cancelaciones por confirmar» rediseñada (mockup v3 aprobado): una reserva abierta, desglose política/comisión/neto, «Confirmar cancelación» (Tipo 2), «Ya estaba hospedado y se fue antes» (Tipo 1), «No fue cancelación», Deshacer. No se mezcla con no-show (R6). -->
 <!-- v10.1 (24 nov 2026): tarjeta «Cancelaciones por confirmar»: las reservas que Airbnb marca como canceladas por el huésped y aún no tienen caso; un toque abre el formulario llenado como Tipo 2. -->
@@ -789,7 +790,7 @@ html.cb-sin-borrar .list-item .btns [onclick^="borrar"]{display:none}
   window.RangoFechas = { montar, _estado: () => st, _abrir: abrir, _cerrar: cerrar };
 })();
 
-function mapA(t){return window.ListingsCB.alias(t);}function libres(){var s={};try{var d=JSON.parse(localStorage.getItem('cimablanca_canc_data')||'null');((d&&d.cancelaciones)||[]).forEach(function(c){if(c.codigo&&Number(c.nochesCuentan)===0&&Number(c.nochesLiberadas)>0)s[c.codigo]=1;});}catch(e){}return s;}
+function mapA(t){return window.ListingsCB.alias(t);}function anuncioDeRes(r){if(r&&r.listing_fijo===true){var f=window.ListingsCB.alias(r.listing);if(f)return f;}return mapA(r&&r.anuncio)||mapA(r&&r.listing);}function libres(){var s={};try{var d=JSON.parse(localStorage.getItem('cimablanca_canc_data')||'null');((d&&d.cancelaciones)||[]).forEach(function(c){if(c.codigo&&Number(c.nochesCuentan)===0&&Number(c.nochesLiberadas)>0)s[c.codigo]=1;});}catch(e){}return s;}
 function ocupBloqueo(){
   var out=[],a=document.getElementById('bAnuncio').value||'Todos',lib=libres();
   function ok(x){return a==='Todos'||x==='Todos'||x===a;}
@@ -801,7 +802,7 @@ function ocupBloqueo(){
     if(x.fechaInicio&&x.fechaFin&&ok(x.anuncio))out.push({ini:x.fechaInicio,fin:x.fechaFin,etq:'Bloqueo ('+(x.motivo||'sin motivo')+')'});});
   (typeof RESERVAS!=='undefined'?RESERVAS:[]).forEach(function(r){
     if(r.origen==='Reserva directa'||!r.fecha_inicio||!r.fecha_finalizacion||lib[r.codigo_confirmacion])return;
-    var m=mapA(r.anuncio);if(m&&!ok(m))return;
+    var m=anuncioDeRes(r);if(m&&!ok(m))return;
     out.push({ini:r.fecha_inicio,fin:r.fecha_finalizacion,etq:'Airbnb '+(r.codigo_confirmacion||'')+' · '+(r.huesped||'')});});
   return out;}
 RangoFechas.montar({ ci: document.getElementById('cCheckin'), co: document.getElementById('cCheckout'), titulo: 'Fechas de la reserva' });
@@ -1236,6 +1237,11 @@ function indexarReservas() {
 
 // mapea el texto libre del "Anuncio" que viene de Airbnb/directas a uno de los 3 anuncios internos; si no reconoce ninguno, no cambia la selección actual
 function mapearAnuncio(txt) { return window.ListingsCB.alias(txt); }
+/* v35 (18 dic 2026): el anuncio (4 · 6 · 8 pax) de una reserva sale de su asignación fija (listing_fijo, la que deja Sincronizar desde KPI) y solo si no la tiene, del título de Airbnb; así un título que cambia o se repite no mueve la reserva de pax. */
+function anuncioDeReserva(r) {
+  if (r && r.listing_fijo === true) { const f = window.ListingsCB.alias(r.listing); if (f) return f; }
+  return mapearAnuncio(r && r.anuncio) || mapearAnuncio(r && r.listing);
+}
 
 /* v10.2 (24 nov 2026): «Cancelaciones por confirmar». Airbnb ya marcó la reserva como cancelada por el huésped; aquí solo se confirma.
    Nunca es no-show (R6): el no-show es otro caso y no pasa por esta tarjeta. Textos y valores juntos en PC_TXT / PC_CFG para cambiarlos sin tocar la lógica. */
@@ -1427,7 +1433,7 @@ function aplicarReservaAlForm(r) {
   $('cCodigo').value = r.codigo_confirmacion || '';
   $('cHuesped').value = r.huesped || '';
   $('cCanal').value = r.origen === 'Reserva directa' ? 'Directa' : 'Airbnb';
-  const an = mapearAnuncio(r.anuncio); if (an) $('cAnuncio').value = an;
+  const an = anuncioDeReserva(r); if (an) $('cAnuncio').value = an;
   $('cCheckin').value = r.fecha_inicio || '';
   $('cCheckout').value = r.fecha_finalizacion || '';
   $('cNochesPagadas').value = r.noches || 0;
