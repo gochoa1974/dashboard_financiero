@@ -13,11 +13,15 @@
 <link rel="stylesheet" href="../estilos_cb_v1_2026-10-15_2125.css">
 <script src="../tema_cb_v1_2026-10-15_2125.js"></script>
 <script src="../listings_cb_v1_2026-11-10_1330.js"></script>
+<script src="../nombres_cb_v1_2026-12-17_1940.js"></script>
+<script src="../asignaciones_cb_v1_2026-12-17_2012.js"></script>
 <script src="../cancel_cb_v1_2026-11-26_1600.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<!-- v1.3 (17 dic 2026): el anuncio se asigna POR RESERVA (código de confirmación) a 4, 6 u 8 pax, no por título: si el título del anuncio cambia o se repite, la reserva sigue en su pax. Se guarda en la tabla ANUNCIO_RESERVA (Apps Script de Parámetros v8b), manda sobre el catálogo por título y Sincronizar v19 lo lleva al maestro. «También a las otras N reservas sin anuncio con este título» aplica en lote solo a las que hoy están sin anuncio. Necesita asignaciones_cb_v1_2026-12-17_2012.js. No cambia ninguna cifra. -->
+<!-- v1.2 (17 dic 2026): en cada reserva hay un lápiz junto al nombre (corregir nombre y apellido, se guarda por código de reserva en la tabla NOMBRES_CORREGIDOS del Apps Script de Parámetros v8) y otro junto al anuncio (asignar a 4, 6 u 8 pax en el catálogo de Anuncios). Solo se ven con permiso de Parámetros. Necesita nombres_cb_v1_2026-12-17_1940.js. No cambia ninguna cifra. -->
 <!-- v1.1 (17 dic 2026): Reservas marca con una etiqueta los nombres sin apellido, con apellido incompleto o raros (comas / dos personas) y las reservas sin anuncio; botones «Ver solo nombres por revisar» y «Ver solo reservas sin anuncio»; limpia las marcas invisibles de dirección del nombre. No cambia ninguna cifra. -->
-<!-- KPI v1.1 (17 dic 2026): pantalla nueva, con su propia tarjeta en la barra (KPI · Hoy · Dinero · Reservas · Hotelería) y en el Dashboard. No cambia ni quita nada de las demás pantallas.
+<!-- KPI v1.3 (17 dic 2026): pantalla nueva, con su propia tarjeta en la barra (KPI · Hoy · Dinero · Reservas · Hotelería) y en el Dashboard. No cambia ni quita nada de las demás pantallas.
      Lee solo lo que la app ya guarda en este aparato: reservas y extras del maestro de Ingresos (cimablanca_ing_maestro), cancelaciones (cimablanca_canc_data), costo de limpieza de Parámetros (cb_hot_limp_v1),
      anuncios (cb_listings_v1) y gastos de la hoja Gastos (cb_gastos_base_v1 + cb_gastos_ops_v4). No escribe nada, salvo refrescar la copia del costo de limpieza que ya usa Hotelería.
      Vuelta atrás: borrar la carpeta kpi/ y poner los index.html anteriores de beta/ y dashboard/. -->
@@ -598,6 +602,74 @@ details.how b{color:var(--ink)}
 .nfn{text-decoration:underline dotted var(--warn);text-decoration-thickness:2px;text-underline-offset:4px}
 .fbts{display:flex;flex-wrap:wrap;gap:8px;width:100%}.fbts:not(:has(button:not([hidden]))){display:none}.link.nfb{min-height:44px;padding:8px 10px;border-radius:99px;box-shadow:inset 0 0 0 1px var(--warn);color:var(--warn);background:var(--warn-soft)}
 .link.nfb[aria-pressed="true"]{background:var(--warn);color:var(--card);box-shadow:none}
+/* Lápices (v1.3): corregir nombre y asignar anuncio (4 · 6 · 8 pax, por reserva), en la misma fila. Zona táctil de 44 px sin agrandar la fila. */
+.pen{flex:none;position:relative;width:44px;height:44px;margin:-10px -8px -10px -6px;border:0;background:transparent;display:inline-grid;place-items:center;color:var(--ink2);border-radius:50%;vertical-align:middle}
+.pen::before{content:"";position:absolute;inset:8px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--line);background:var(--card);transition:none}
+.pen svg{position:relative;display:block}
+.pen:hover::before{background:var(--acc-soft);box-shadow:inset 0 0 0 1.5px var(--acc)}
+.pen.w{color:var(--warn)}.pen.w::before{background:var(--warn-soft);box-shadow:inset 0 0 0 1.5px var(--warn)}
+.pen:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+.lw{display:inline-flex;align-items:center;gap:2px;max-width:100%}
+.tag.k{background:transparent;box-shadow:inset 0 0 0 1px var(--line);color:var(--ink2)}
+html.shopen,html.shopen body{overflow:hidden}
+.shk{display:none}.shk.show{display:block;position:fixed;inset:0;z-index:80;background:rgba(10,34,51,.5)}
+.sh{display:none;position:fixed;z-index:81;left:0;right:0;bottom:0;background:var(--card);color:var(--ink);border-radius:22px 22px 0 0;
+  padding:16px max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));max-height:min(92dvh,760px);overflow:auto;overscroll-behavior:contain;box-shadow:0 -10px 40px rgba(0,0,0,.28)}
+.sh.show{display:block}
+.sh *{min-width:0}
+.sh .hd{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:10px}
+.sh h2{margin:0;font-size:18px;font-weight:800;letter-spacing:-.01em;line-height:1.25;padding-top:8px}
+.sh .x{flex:none;width:44px;height:44px;border:0;border-radius:50%;background:transparent;color:var(--ink2);display:grid;place-items:center;margin:-4px -8px 0 0}
+.sh .x:hover{background:var(--acc-soft)}
+.sh button:focus-visible,.sh input:focus-visible,.sh a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.sh .shq{background:color-mix(in srgb,var(--ink) 5%,var(--card));border-radius:12px;padding:10px 12px;display:grid;gap:2px}
+.sh .shq small{font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--ink2)}
+.sh .shq span{font-size:12.5px;color:var(--ink2);font-weight:600;overflow-wrap:anywhere;line-height:1.35}
+.sh .shq b{font-size:14px;font-weight:700;overflow-wrap:anywhere;line-height:1.35}
+.sh .shs{margin:10px 0 12px;font-size:13.5px;color:var(--ink2);font-weight:600;line-height:1.4}.sh .shs b{color:var(--ink)}
+.sh .ops{display:grid;gap:8px;margin:0 0 12px}
+.sh .sw{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:10px 14px;margin:0 0 12px;border:1.5px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);text-align:left}
+.sh .sw:hover:not(:disabled){border-color:var(--acc)}.sh .sw:disabled{opacity:.55}
+.sh .sw .tr{flex:none;position:relative;width:46px;height:28px;border-radius:99px;box-shadow:inset 0 0 0 2px var(--ink2);background:transparent}
+.sh .sw .tr i{position:absolute;top:5px;left:5px;width:18px;height:18px;border-radius:50%;background:var(--ink2)}
+.sh .sw[aria-checked="true"] .tr{background:var(--acc);box-shadow:none}.sh .sw[aria-checked="true"] .tr i{left:23px;background:var(--on-acc)}
+.sh .sw .tx{flex:1 1 auto;display:block}.sh .sw .tx b{display:block;font-size:14px;font-weight:700;line-height:1.3}
+.sh .sw .tx small{display:block;font-size:12.5px;color:var(--ink2);font-weight:600;margin-top:2px;line-height:1.35}
+.sh .opt{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:10px 14px;border:1.5px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);text-align:left}
+.sh .opt:hover:not(:disabled){border-color:var(--acc);background:var(--acc-soft)}
+.sh .opt .dot{flex:none;width:12px;height:12px;border-radius:50%;background:var(--l1)}
+.sh .opt.l2 .dot{background:var(--l2)}.sh .opt.l3 .dot{background:var(--l3)}
+.sh .opt .tx{flex:1 1 auto;display:block}
+.sh .opt b{display:block;font-size:19px;font-weight:800;line-height:1.2}
+.sh .opt small{display:block;font-size:12.5px;color:var(--ink2);font-weight:600;margin-top:1px;overflow-wrap:anywhere}
+.sh .opt[aria-current="true"]{border-color:var(--acc);background:var(--acc-soft)}
+.sh .opt .cur{flex:none;font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--acc-ink)}
+.sh .opt:disabled{opacity:.55;cursor:default}.sh .opt[aria-current="true"]:disabled{opacity:1}
+.sh label{display:block;font-size:13px;font-weight:800;margin:12px 0 6px}
+.sh input[type=text]{width:100%;min-height:50px;font-size:16px;font-weight:600;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font-family:inherit}
+.sh input[aria-invalid="true"]{border-color:var(--bad)}
+.sh .hint{margin:6px 0 0;font-size:12.5px;color:var(--ink2);font-weight:600;line-height:1.4;min-height:18px}
+.sh .hint.err,.sh .err{color:var(--bad);font-weight:700}.sh .hint.warn{color:var(--warn);font-weight:700}
+.sh .err{margin:0 0 10px;font-size:13px;background:var(--bad-soft);border-radius:10px;padding:8px 10px}
+.sh .nota{margin:12px 0 0;font-size:12.5px;color:var(--ink2);font-weight:600;line-height:1.45}.sh .nota a{color:var(--acc-ink);font-weight:800}
+.sh .acts{display:grid;gap:8px;margin-top:14px}
+.sh .sbtn{min-height:50px;border-radius:99px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font-weight:800;font-size:15px;padding:0 18px;display:inline-flex;align-items:center;justify-content:center}
+.sh .sbtn.p{background:var(--acc);border-color:var(--acc);color:var(--on-acc)}
+.sh .sbtn:disabled{opacity:.45;cursor:default}
+.sh .sbtn.lk{border-color:transparent;background:transparent;color:var(--acc-ink);min-height:48px}
+.sh[aria-busy="true"] .sbtn.p::after{content:"…"}
+@media (max-width:639px){.sh.fld{top:max(12px,env(safe-area-inset-top,0px));bottom:auto;left:12px;right:12px;border-radius:22px;max-height:calc(100dvh - 24px)}}
+@media (min-width:640px){.sh{left:50%;right:auto;bottom:auto;top:50%;transform:translate(-50%,-50%);width:min(460px,calc(100vw - 32px));border-radius:22px;padding:20px 22px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+  .sh .acts{grid-template-columns:1fr 1fr}.sh .acts .p{grid-column:1/-1}.sh .acts .lk{grid-column:1/-1}}
+.tst{position:fixed;left:50%;transform:translateX(-50%);bottom:max(16px,env(safe-area-inset-bottom,0px));z-index:90;background:var(--head);color:var(--head-ink);border-radius:16px;padding:6px 6px 6px 16px;display:flex;align-items:center;gap:10px;width:max-content;max-width:min(520px,calc(100vw - 32px));font-weight:700;font-size:14px;line-height:1.35;box-shadow:0 8px 28px rgba(0,0,0,.3)}
+.tst[hidden]{display:none}
+.tst span{min-width:0;overflow-wrap:anywhere;padding:6px 0}
+.tst button{flex:none;min-height:44px;padding:0 14px;border:0;border-radius:12px;background:color-mix(in srgb,var(--head-ink) 14%,transparent);color:var(--head-ink);font-weight:800;font-size:14px}
+@media (prefers-reduced-motion:no-preference){
+  .sh .sw .tr,.sh .sw .tr i{transition:background .15s,left .15s}
+  @keyframes cbflash{from{background:var(--acc-soft)}to{background:transparent}}.flash{animation:cbflash 1.8s ease-out}
+  @keyframes cbup{from{transform:translateY(100%)}to{transform:none}}@media (max-width:639px){.sh.show:not(.fld){animation:cbup .22s ease-out}}
+  .pen::before{transition:background .12s,box-shadow .12s}.shk.show{animation:cbfade .18s ease-out}@keyframes cbfade{from{opacity:0}to{opacity:1}}}
 
 </style>
 </head>
@@ -672,20 +744,28 @@ function kpiLimpio(h){return String(h||"").replace(/[\u2066-\u2069\u200e\u200f\u
 function kpiNombreEst(h){var s=kpiLimpio(h);if(!s)return 3;if(/[^\p{L}\p{M}\s.'’\-]/u.test(s))return 2;var t=s.split(" ");if(t.length<2)return 1;return t[t.length-1].replace(/\./g,"").length<2?4:0;}
 function kpiNombre(h){var s=kpiLimpio(h),t=s.split(" ");if(!t[0])return "Sin nombre";if(kpiNombreEst(h)===2)return s;return t.length>1?t[0]+" "+t[t.length-1].charAt(0)+".":t[0];}
 function kpiR4(v){return Math.round(v*1e4)/1e4;}
-/* o = {M:maestro, canc:lista|null, cbk:CBK|null, limp:{b,x}|null, alias:fn(texto)→'LST-0X_N pax'|null, gBase:[], gOps:[]}  →  {DATA, ADC, ADX, GXR, MINF, sinLimp, sinAnuncio} */
+/* o = {M:maestro, canc:lista|null, cbk:CBK|null, limp:{b,x}|null, alias:fn(texto)→'LST-0X_N pax'|null, nombres:{CÓDIGO:{nombre,original}}|null, restaurados:{CÓDIGO:original}|null, asignaciones:{CÓDIGO:'LST-0X_N pax'}|null, anuladas:{CÓDIGO:1}|null, gBase:[], gOps:[]}  →  {DATA, ADC, ADX, GXR, MINF, sinLimp, sinAnuncio} */
 function kpiArmar(o){
   var RES=(o.M&&o.M.reservas)||[],ADI=(o.M&&o.M.ingresos_adicionales)||[];
   var CK={ok:false,by:{}};try{if(o.cbk)CK=o.cbk.mapa(RES,o.canc||undefined)||CK;}catch(e){}
   /* extras que cobra el Centro de resoluciones por reserva (suman al «ADR AirDNA») */
   var CR={};ADI.forEach(function(a){if(a.medio_cobro==="CENTRO DE RESOLUCIONES"&&a.codigo_confirmacion&&!/xtensi/i.test((a.concepto||"")+(a.item||"")))CR[a.codigo_confirmacion]=(CR[a.codigo_confirmacion]||0)+(+a.monto||0);});
+  var NM=o.nombres||{},RS=o.restaurados||{},AS=o.asignaciones||{},AN=o.anuladas||{};
   var LIMP=o.limp||null,sinLimp=!(LIMP&&LIMP.b&&LIMP.b.length),sinAnuncio=0,DATA=[];
   RES.forEach(function(r){
     var ns=+r.noches||0;if(!ns||!r.fecha_inicio)return;
     var bruR=+r.ingresos_brutos||(+r.monto||0),neto=+r.monto||0,lp=(r.origen==="Airbnb"&&bruR>0)?(+r.tarifa_limpieza||0):0;
     var lim=kpiLimEn(LIMP,r.fecha_inicio),ex=CR[r.codigo_confirmacion]||0,kx=CK.by[r.codigo_confirmacion];
-    var a=o.alias?(o.alias(r.anuncio)||o.alias(r.listing)):null,l=a?+/^LST-0(\d)/.exec(a)[1]:0;
-    if(!l)sinAnuncio++;
-    DATA.push({c:r.codigo_confirmacion,g:kpiNombre(r.huesped),nf:kpiNombreEst(r.huesped),d:r.origen==="Reserva directa"?1:0,l:l,ci:r.fecha_inicio,co:r.fecha_finalizacion,n:ns,nc:kx?kx.nc:ns,fr:r.fecha_reserva||"",
+    /* anuncio: 1) el asignado por reserva en la tabla ANUNCIO_RESERVA (manda siempre); 2) el que Sincronizar ya aplicó al maestro (listing_fijo), salvo que se haya deshecho;
+       3) el catálogo por título de Airbnb. El título puede cambiar o repetirse; la asignación por reserva no. */
+    var cod=String(r.codigo_confirmacion||"").toUpperCase(),asg=AS[cod]||"",fijo=!!asg||(!AN[cod]&&r.listing_fijo===true);
+    var a=asg?(o.alias&&o.alias(asg))||asg:(fijo?((o.alias&&o.alias(r.listing))||r.listing):(o.alias?(o.alias(r.anuncio)||(r.listing_fijo===true?null:o.alias(r.listing))):null));
+    var ma=/^LST-0([123])/.exec(a||""),l=ma?+ma[1]:0;
+    if(!l){fijo=false;sinAnuncio++;}
+    /* nombre: el corregido desde KPI (tabla de nombres) manda sobre el del maestro; si se devolvió al de Airbnb se muestra el original */
+    var np=NM[cod]&&NM[cod].nombre?NM[cod]:null,hO=kpiLimpio(r.huesped_airbnb||(np&&np.original)||r.huesped);
+    var hA=np?kpiLimpio(np.nombre):(RS[cod]?kpiLimpio(RS[cod]):kpiLimpio(r.huesped));
+    DATA.push({c:r.codigo_confirmacion,g:kpiNombre(hA),nf:kpiNombreEst(hA),hn:hA,ho:hO,cp:np?1:0,cor:(np||(!RS[cod]&&r.nombre_corregido))?1:0,an:String(r.anuncio||"").replace(/\s+/g," ").trim(),d:r.origen==="Reserva directa"?1:0,l:l,lf:fijo?1:0,ci:r.fecha_inicio,co:r.fecha_finalizacion,n:ns,nc:kx?kx.nc:ns,fr:r.fecha_reserva||"",
       pag:bruR,neto:neto,lp:lp,lim:lim==null?0:lim,ex:ex,pl:kpiR4((bruR-lp)/ns),ad:kpiR4((neto+ex)/ns),aj:lim==null?null:kpiR4((neto-lim)/ns),x:kx?1:0});
   });
   DATA.sort(function(p,q){return p.ci<q.ci?-1:p.ci>q.ci?1:(p.c<q.c?-1:1);});
@@ -736,6 +816,13 @@ function kpiPedirLimp(cb){
   if(!k||typeof fetch!=="function"){cb(false);return;}
   fetch(PARAM_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({clave:k,accion:"listar"})})
     .then(function(r){return r.json();}).then(function(j){cb(kpiAplicarLimp(j));}).catch(function(){cb(false);});}
+/* avisos de arriba: se vuelven a armar cuando se asigna un anuncio (los lápices) */
+function kpiAvisos(){
+  var h="",n=0;DATA.forEach(function(r){if(!r.l)n++;});
+  if(SIN_GAS)h+='<div class="aviso">Los gastos todavía no se han leído en este aparato: Gastos, Resultado y limpieza no se muestran. <a href="../gastos/">Abrir Gastos</a></div>';
+  var pen=false;try{pen=!!window.AsignacionesCB&&(!window.CB||typeof CB.puede!=="function"||CB.puede("parametros"));}catch(e){}
+  if(n)h+='<div class="aviso" data-av="an">'+n+(n===1?' reserva no tiene':' reservas no tienen')+' anuncio asignado.'+(pen?' Toca el lápiz junto a «Sin anuncio» y elige 4, 6 u 8 pax.':' Pide a quien tenga permiso de Parámetros que las asigne.')+'</div>';
+  $k("avisos").innerHTML=h;}
 function kpiVacio(t,p,irA,txt){
   $k("kpiApp").hidden=true;var v=$k("vacio");v.hidden=false;
   v.innerHTML='<h2>'+t+'</h2><p>'+p+'</p>'+(irA?'<a class="go" href="'+irA+'">'+txt+'</a>':'');
@@ -749,7 +836,7 @@ function kpiArrancar(){
     kpiPedirLimp(function(){var L2=kpiLd("cb_hot_limp_v1");if(L2&&L2.b&&L2.b.length)kpiArrancar();else kpiVacio("Falta el costo de limpieza","No se pudo leer el costo de limpieza de Parámetros. Abre Hotelería una vez con conexión y vuelve.","../hoteleria/","Ir a Hotelería");});
     return;}
   var gB=kpiLd("cb_gastos_base_v1"),gO=kpiLd("cb_gastos_ops_v4")||[];
-  var R=kpiArmar({M:M,canc:window.CBK?CBK.leer():null,cbk:window.CBK||null,limp:LIMP,alias:window.ListingsCB?function(t){return ListingsCB.alias(t);}:null,gBase:Array.isArray(gB)?gB:[],gOps:Array.isArray(gO)?gO:[]});
+  var R=kpiArmar({M:M,canc:window.CBK?CBK.leer():null,cbk:window.CBK||null,limp:LIMP,alias:window.ListingsCB?function(t){return ListingsCB.alias(t);}:null,nombres:window.NombresCB?NombresCB.mapa():null,restaurados:window.NombresCB?NombresCB.restaurados():null,asignaciones:window.AsignacionesCB?AsignacionesCB.mapa():null,anuladas:window.AsignacionesCB?AsignacionesCB.anuladas():null,gBase:Array.isArray(gB)?gB:[],gOps:Array.isArray(gO)?gO:[]});
   if(!R.DATA.length){kpiVacio("Todavía no hay reservas en este aparato","Abre Ingresos una vez con conexión.","../ingresos/","Ir a Ingresos");return;}
   DATA=R.DATA;ADC=R.ADC;ADX=R.ADX;GXR=R.GXR;MINF=R.MINF;SIN_GAS=!(Array.isArray(gB)&&gB.length);
   var gen=kpiFechaHora(M.generado),gs=null;try{gs=kpiFechaHora(+localStorage.getItem("cb_gastos_lastsync_v1")||0);}catch(e){}
@@ -757,10 +844,7 @@ function kpiArrancar(){
   var mm=MINF?["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"][+MINF.slice(5,7)-1]+" "+MINF.slice(0,4):"";
   KPI_PIE="Reservas y extras del maestro al "+(gen?gen.larga+", "+gen.hora:"—")+" · "+DATA.length+" reservas desde "+mm+(SIN_GAS?" · gastos sin leer en este aparato":" · gastos leídos de la hoja Gastos"+(gs&&gs.dia?" (al "+gs.dia+", "+gs.hora+")":""))+".";
   var s=$k("syncPill");s.className="sync "+(gen&&gen.edad<36*36e5?"ok":"stale");$k("syncTxt").textContent=gen?"Datos al "+gen.dia:"Sin fecha";$k("syncMeta").textContent=gen?gen.hora+" · "+DATA.length+" reservas":"";
-  if(SIN_GAS||R.sinAnuncio){var av=$k("avisos"),h="";
-    if(SIN_GAS)h+='<div class="aviso">Los gastos todavía no se han leído en este aparato: Gastos, Resultado y limpieza no se muestran. <a href="../gastos/">Abrir Gastos</a></div>';
-    if(R.sinAnuncio)h+='<div class="aviso">'+R.sinAnuncio+' reservas tienen un anuncio sin homologar: salen como «Sin asignar». <a href="../anuncios/">Homologar anuncios</a></div>';
-    av.innerHTML=h;}
+  kpiAvisos();
   var sc=document.createElement("script");sc.text=$k("kpiMain").textContent;document.body.appendChild(sc);
   /* el costo de limpieza puede haber cambiado en Parámetros: se revisa en segundo plano y, si cambió, se recarga una sola vez */
   kpiPedirLimp(function(ch){if(ch)location.reload();});
@@ -801,7 +885,7 @@ function rango(){
 }
 function lista(){
   const [a,b]=rango(),q=S.q.trim().toLowerCase();
-  return DATA.filter(r=>r.ci>=a&&r.ci<=b&&(!S.nf||r.nf)&&(!S.na||!r.l)&&(!q||r.g.toLowerCase().includes(q)||r.c.toLowerCase().includes(q)));
+  return DATA.filter(r=>r.ci>=a&&r.ci<=b&&(!S.nf||r.nf)&&(!S.na||!r.l)&&(!q||(r.g+" "+(r.hn||"")).toLowerCase().includes(q)||r.c.toLowerCase().includes(q)));
 }
 function med(a){if(!a.length)return null;const s=a.slice().sort((x,y)=>x-y),n=s.length;return n%2?s[(n-1)/2]:(s[n/2-1]+s[n/2])/2;}
 function resumen(rs){
@@ -818,7 +902,7 @@ const noches=r=>r.x?`${r.nc} de ${r.n}`:String(r.n);
 const NF_T={1:"Sin apellido",2:"Revisar nombre",3:"Sin nombre",4:"Apellido incompleto"};
 const nfTag=r=>r.nf?`<span class="tag n"><i aria-hidden="true">!</i>${NF_T[r.nf]}</span>`:"";
 const nmH=r=>r.nf?`<span class="nfn">${esc(r.g)}</span>`:esc(r.g);
-function tags(r){let t=nfTag(r);if(r.x)t+=`<span class="tag c">Canceló</span>`;if(r.d)t+=`<span class="tag d">Directa</span>`;if(r.ci>TODAY)t+=`<span class="tag f">Por llegar</span>`;else if(r.co>TODAY&&!r.x)t+=`<span class="tag e">En curso</span>`;return t;}
+function tags(r){let t=nfTag(r);if(r.cor)t+=`<span class="tag k" title="Nombre en Airbnb: ${esc(r.ho||"")}">Corregido</span>`;if(r.x)t+=`<span class="tag c">Canceló</span>`;if(r.d)t+=`<span class="tag d">Directa</span>`;if(r.ci>TODAY)t+=`<span class="tag f">Por llegar</span>`;else if(r.co>TODAY&&!r.x)t+=`<span class="tag e">En curso</span>`;return t;}
 const adrC=(v,r)=>(r.nc===0||v==null)?'<span class="mut">—</span>':fm(v);
 const limC=r=>`<span class="${r.lp<r.lim?"low":""}" ${r.lp<r.lim?`title="Menor al costo real de ${fm(r.lim,0)}"`:""}>${fm(r.lp)}</span>`;
 
@@ -884,9 +968,9 @@ function tabla(gs){
       <td class="num">${t.nc}</td><td></td><td class="num mut">${ventG(t.vent)}</td>
       <td class="num">${fm(t.pag)}</td><td class="num">${fm(t.neto)}</td><td class="num">${fm(t.lp)}</td>
       <td class="num">${fm(t.pl)}</td><td class="num">${fm(t.ad)}</td><td class="num aj">${fm(t.aj)}</td></tr>`;
-    if(o)g.rs.forEach(r=>{h+=`<tr class="rv ${r.ci>TODAY?"fut":""}">
-      <td class="l"><div class="nm">${nmH(r)} ${tags(r)}</div><div class="cod">${esc(r.c)}</div></td>
-      <td class="l mut">${dFull(r.fr)}</td><td class="l">${dShort(r.ci)} → ${dShort(r.co)}</td><td class="num">${noches(r)}</td><td class="l">${lstH(r,false)}</td><td class="num">${vent(r)}</td>
+    if(o)g.rs.forEach(r=>{h+=`<tr class="rv ${r.ci>TODAY?"fut":""}${flH(r)}">
+      <td class="l"><div class="nm">${nmH(r)}${penN(r)} ${tags(r)}</div><div class="cod">${esc(r.c)}</div></td>
+      <td class="l mut">${dFull(r.fr)}</td><td class="l">${dShort(r.ci)} → ${dShort(r.co)}</td><td class="num">${noches(r)}</td><td class="l">${lstA(r)}</td><td class="num">${vent(r)}</td>
       <td class="num">${fm(r.pag)}</td><td class="num">${fm(r.neto)}</td><td class="num">${limC(r)}</td>
       <td class="num">${adrC(r.pl,r)}</td><td class="num">${adrC(r.ad,r)}</td><td class="num aj">${adrC(r.aj,r)}</td></tr>`;});
     h+=`</tbody>`;});
@@ -899,9 +983,9 @@ function tarjetas(gs){
     h+=`<div class="mc" aria-expanded="${o}"><button type="button" class="mhd" aria-expanded="${o}" data-m="${g.k}">
       <div class="r1"><span class="mn"><span class="chev" aria-hidden="true">${o?"−":"+"}</span>${mLong(g.k)}</span><span class="cnt">${t.n} ${t.n===1?"reserva":"reservas"} · ${t.nc} noches${t.fut?`<br><span class="tag f">+${t.fut} por llegar</span>`:""}${t.nn?`<br><span class="tag n"><i aria-hidden="true">!</i>${t.nn} ${t.nn===1?"nombre por revisar":"nombres por revisar"}</span>`:""}</span></div>
       <div class="g4 num"><div><span>Pago neto al anfitrión</span><b>${fm(t.neto)}</b></div><div><span>ADR ajustado</span><b class="aj">${fm(t.aj)}</b></div><div><span>ADR PriceLabs</span><b>${fm(t.pl)}</b></div><div><span>ADR AirDNA</span><b>${fm(t.ad)}</b></div></div></button>`;
-    if(o)g.rs.forEach(r=>{h+=`<div class="rc ${r.ci>TODAY?"fut":""}">
-      <div class="r1"><div class="nm">${nmH(r)} ${tags(r)}</div><b class="num">${noches(r)} ${r.n===1&&!r.x?"noche":"noches"}</b></div>
-      <div class="r2"><span>Reservó el ${dFull(r.fr)}</span><span>Llega ${dShort(r.ci)} → ${dShort(r.co)}</span>${lstH(r)}<span>Ventana de reserva: ${vent(r)}</span></div>
+    if(o)g.rs.forEach(r=>{h+=`<div class="rc ${r.ci>TODAY?"fut":""}${flH(r)}">
+      <div class="r1"><div class="nm">${nmH(r)}${penN(r)} ${tags(r)}</div><b class="num">${noches(r)} ${r.n===1&&!r.x?"noche":"noches"}</b></div>
+      <div class="r2"><span>Reservó el ${dFull(r.fr)}</span><span>Llega ${dShort(r.ci)} → ${dShort(r.co)}</span>${lstA(r)}<span>Ventana de reserva: ${vent(r)}</span></div>
       <div class="g6 num"><div><span>Pagó el huésped</span><b>${fm(r.pag)}</b></div><div><span>Pago neto al Anf.</span><b>${fm(r.neto)}</b></div><div><span>Limpieza cobrada</span><b>${limC(r)}</b></div>
       <div><span>ADR PriceLabs</span><b>${adrC(r.pl,r)}</b></div><div><span>ADR AirDNA</span><b>${adrC(r.ad,r)}</b></div><div><span>ADR ajustado</span><b class="aj">${adrC(r.aj,r)}</b></div></div></div>`;});
     h+=`</div>`;});
@@ -1674,6 +1758,173 @@ $("nfb").onclick=()=>{S.nf=!S.nf;S.open=null;render();};
 $("nab").onclick=()=>{S.na=!S.na;S.open=null;render();};
 $("exp").onclick=()=>{S.open=new Set(grupos(lista()).map(g=>g.k));render();};
 $("col").onclick=()=>{S.open=new Set();render();};
+/* ===== v1.3 · lápices en cada reserva: corregir el nombre y asignar el anuncio (4 · 6 · 8 pax) =====
+   Nombre → tabla NOMBRES_CORREGIDOS (Apps Script de Parámetros v8), por código de reserva.
+   Anuncio → tabla ANUNCIO_RESERVA (Apps Script de Parámetros v8b), por código de reserva: la reserva queda en 4, 6 u 8 pax aunque el título del anuncio cambie o se repita. Manda sobre el catálogo por título.
+   Los dos solo se ven con permiso de Parámetros. Aquí no se calcula ninguna cifra: cambian la etiqueta de la reserva y todo se vuelve a pintar. */
+const PENSVG=`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>`;
+const nk=s=>String(s==null?"":s).replace(/\s+/g," ").trim().toLowerCase();
+function puedeP(){try{return !window.CB||typeof CB.puede!=="function"||CB.puede("parametros");}catch(e){return false;}}
+function puedeNm(){return puedeP()&&!!window.NombresCB&&typeof NombresCB.corregir==="function";}
+function puedeAn(){return puedeP()&&!!window.AsignacionesCB&&typeof AsignacionesCB.asignar==="function";}
+function penN(r){return puedeNm()?`<button type="button" class="pen${r.nf?" w":""}" data-pn="${esc(r.c)}" title="Corregir nombre" aria-label="Corregir nombre de ${esc(r.g)}, reserva ${esc(r.c)}">${PENSVG}</button>`:"";}
+function penA(r){return puedeAn()?`<button type="button" class="pen${r.l?"":" w"}" data-pa="${esc(r.c)}" title="Asignar anuncio (4, 6 u 8 pax)" aria-label="Asignar anuncio de ${esc(r.g)}: ahora ${esc((LST[r.l]||["sin anuncio"])[0])}${r.lf?", fijo":""}">${PENSVG}</button>`:"";}
+function lstA(r){return `<span class="lw">${lstH(r)}${penA(r)}</span>`;}
+const flH=r=>S.fl&&S.fl.has(r.c)?" flash":"";
+const errTxt=e=>{const m=String(e&&e.message||e||"");return /failed to fetch|network|load failed|abort/i.test(m)?"Sin conexión. No se guardó nada; inténtalo otra vez.":(m||"No se pudo guardar.");};
+const digA=a=>{const m=/^LST-0(\d)/i.exec(a||"");return m?+m[1]:0;};
+
+/* ---- aviso «reservas sin anuncio» y aviso rápido (con Deshacer) ---- */
+function avisos(){if(typeof kpiAvisos==="function")kpiAvisos();}
+const TS=document.createElement("div");TS.className="tst";TS.hidden=true;TS.setAttribute("role","status");TS.setAttribute("aria-live","polite");document.body.appendChild(TS);
+let tsT=0;
+function aviso(txt,undo){
+  clearTimeout(tsT);TS.hidden=false;TS.innerHTML=`<span></span>${undo?`<button type="button">Deshacer</button>`:""}`;TS.firstChild.textContent=txt;
+  if(undo)TS.querySelector("button").onclick=()=>{clearTimeout(tsT);TS.hidden=true;undo();};
+  tsT=setTimeout(()=>{TS.hidden=true;},undo?12000:5000);
+}
+
+/* ---- hoja inferior (celular) / tarjeta centrada (laptop) ---- */
+const SH={k:document.createElement("div"),e:document.createElement("div"),on:false,t:"",c:"",ret:null,busy:false,err:"",val:null,sw:true};
+SH.k.className="shk";SH.e.className="sh";SH.e.setAttribute("role","dialog");SH.e.setAttribute("aria-modal","true");SH.e.setAttribute("aria-labelledby","sht");SH.e.tabIndex=-1;
+document.body.appendChild(SH.k);document.body.appendChild(SH.e);
+SH.k.onclick=()=>{if(!SH.busy)shCerrar();};
+document.addEventListener("keydown",e=>{if(SH.on&&e.key==="Escape"){e.stopPropagation();if(!SH.busy)shCerrar();}},true);
+SH.e.addEventListener("keydown",e=>{
+  if(e.key==="Tab"){const f=[...SH.e.querySelectorAll("button:not(:disabled),input,a[href]")].filter(x=>x.offsetParent!==null);if(!f.length)return;
+    const a=f[0],z=f[f.length-1];if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus();}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus();}}});
+function shAbrir(t,c,ret){SH.t=t;SH.c=c;SH.ret=ret||null;SH.busy=false;SH.err="";SH.val=null;{const r0=t==="a"?DATA.find(x=>x.c===c):null;SH.sw=!!r0&&!r0.l;}SH.on=true;
+  SH.e.classList.toggle("fld",t==="n");SH.k.classList.add("show");SH.e.classList.add("show");document.documentElement.classList.add("shopen");shDib(true);}
+function shCerrar(sinFoco){if(!SH.on)return;SH.on=false;SH.busy=false;SH.k.classList.remove("show");SH.e.classList.remove("show");document.documentElement.classList.remove("shopen");SH.e.innerHTML="";
+  if(!sinFoco)volver(SH.t,SH.c,SH.ret);}
+function volver(t,c,ret){const b=document.querySelector(`[data-p${t}="${c}"]`)||(ret&&document.contains(ret)?ret:null);if(b)b.focus({preventScroll:true});}
+/* guardado ok: se cierra la hoja, se vuelve a pintar y el foco vuelve al lápiz de la misma reserva */
+function listo(){const t=SH.t,c=SH.c;shCerrar(true);avisos();render();S.fl=null;volver(t,c,null);}
+function shDib(foco){SH.e.setAttribute("aria-busy",SH.busy?"true":"false");if(SH.t==="a")shAn(foco);else shNm(foco);}
+const shX=`<button type="button" class="x" id="shx" aria-label="Cerrar">${`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>`}</button>`;
+function shBase(){const x=$("shx");if(x)x.onclick=()=>{if(!SH.busy)shCerrar();};const c=$("shc");if(c)c.onclick=()=>{if(!SH.busy)shCerrar();};}
+
+/* ---- anuncio: se elige por capacidad (4 · 6 · 8 pax) y se guarda POR RESERVA; el título del anuncio puede variar ---- */
+const up=c=>String(c||"").toUpperCase();
+function asgMapa(){return window.AsignacionesCB?AsignacionesCB.mapa():{};}
+function opsAn(){const b=(window.ListingsCB&&ListingsCB.anuncios())||[];return b.map(a=>({v:a.v,l:digA(a.alias||a.v),cap:a.cap,alias:a.alias,nombre:a.nombre})).filter(a=>a.l).sort((a,b)=>a.cap-b.cap);}
+/* otras reservas con el mismo título de Airbnb que figuran igual que esta (sin anuncio, o con el mismo pax por el título) y NO están fijas: solo ellas entran en «aplicar también». Las ya fijas nunca se tocan en lote. */
+function otrosDe(r){const t=nk(r.an);return t?DATA.filter(x=>x.c!==r.c&&!x.lf&&x.l===r.l&&nk(x.an)===t):[];}
+function rangoMeses(ds){ds=ds.map(x=>x.ci).sort();const a=ds[0].slice(0,7),z=ds[ds.length-1].slice(0,7);return (a===z?mLong(a):mLong(a)+" a "+mLong(z)).toLowerCase();}
+function shAn(foco){
+  const r=DATA.find(x=>x.c===SH.c);if(!r){shCerrar();return;}
+  const ot=otrosDe(r),n=ot.length,lote=SH.sw&&n,cur=r.l,fijo=!!r.lf,ops=opsAn(),curOp=ops.find(o=>o.l===cur);
+  const est=fijo?`Asignada por ti a <b>${curOp?curOp.cap+" pax":"este anuncio"}</b>. Queda fija aunque cambie el título del anuncio.`
+    :cur?`Hoy sale como <b>${curOp?curOp.cap+" pax":"este anuncio"}</b> según el título de Airbnb. Elígelo para dejarlo fijo en esta reserva.`
+    :`Esta reserva no tiene anuncio. Elige a cuál pertenece: queda fija aunque cambie el título del anuncio.`;
+  SH.e.innerHTML=`<div class="hd"><h2 id="sht">¿A qué anuncio pertenece?</h2>${shX}</div>
+   <div class="shq"><small>Reserva</small><b>${esc(r.hn||r.g)} · ${dShort(r.ci)} → ${dShort(r.co)}</b>${r.an?`<span>Título en Airbnb: ${esc(r.an)}</span>`:""}</div>
+   <p class="shs">${est}</p>
+   ${n?`<button type="button" class="sw" id="shsw" role="switch" aria-checked="${SH.sw?"true":"false"}" ${SH.busy?"disabled":""}><span class="tr" aria-hidden="true"><i></i></span><span class="tx"><b>También a ${n===1?"la otra reserva":"las otras "+n+" reservas"} ${cur?"con este título que no están fijas":"sin anuncio con este título"}</b><small>${cur?`Hoy figuran como ${curOp?curOp.cap+" pax":"este anuncio"} por el título (${rangoMeses(ot)}). Las ya fijas no cambian.`:`Solo las que hoy están «Sin anuncio» (${rangoMeses(ot)}). Las demás no cambian.`}</small></span></button>`:""}
+   ${SH.err?`<p class="err" role="alert">${esc(SH.err)}</p>`:""}
+   <div class="ops" role="group" aria-label="Anuncios">${ops.map(o=>{const es=cur===o.l,dis=SH.busy||(es&&fijo&&!lote);return `<button type="button" class="opt l${o.l}" data-v="${esc(o.v)}" ${es?'aria-current="true"':""} ${dis?"disabled":""}><i class="dot" aria-hidden="true"></i><span class="tx"><b>${o.cap} pax</b><small>${esc(o.alias)} · ${esc(o.nombre)}</small></span>${es?`<span class="cur">${fijo?"Actual · fijo":"Actual · por título"}</span>`:""}</button>`;}).join("")}</div>
+   <div class="acts"><button type="button" class="sbtn" id="shc" ${SH.busy?"disabled":""}>Cancelar</button></div>
+   <p class="nota">Se guarda para toda la app. Las demás pantallas lo muestran después de <a href="../sincronizar/">Sincronizar</a>.</p>`;
+  shBase();
+  SH.e.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>asignarAn(r,ops.find(o=>o.v===b.dataset.v)));
+  const sw=$("shsw");if(sw)sw.onclick=()=>{SH.sw=!SH.sw;shDib(false);const s2=$("shsw");if(s2)s2.focus({preventScroll:true});};
+  if(foco){const f=SH.e.querySelector(".opt:not(:disabled)")||$("shc");(f||SH.e).focus({preventScroll:true});}
+}
+/* pone en pantalla lo que dice la tabla (nunca quita una asignación sola) */
+function aplicaAsg(){const m=asgMapa();let c=false;DATA.forEach(x=>{const a=m[up(x.c)],l=a?digA(a):0;if(l&&(x.l!==l||!x.lf)){x.l=l;x.lf=1;c=true;}});return c;}
+function asignarAn(r,op){
+  if(!op||SH.busy)return;
+  const lote=[r].concat(SH.sw?otrosDe(r):[]),prior=asgMapa();
+  const items=lote.map(x=>({codigo:x.c,alias:op.v,titulo:x.an,antes:prior[up(x.c)]||""}));
+  const snap=lote.map(x=>({c:x.c,l:x.l,lf:x.lf||0,pa:prior[up(x.c)]||""}));
+  SH.busy=true;SH.err="";shDib(false);
+  AsignacionesCB.asignar(items).then(j=>{
+    const om=new Set((j.omitidas||[]).map(o=>up(o.codigo))),hechos=snap.filter(s=>!om.has(up(s.c)));
+    if(!hechos.length){SH.busy=false;SH.err="Esta reserva ya se había cambiado desde otro aparato. Ya la actualicé: elige otra vez.";aplicaAsg();avisos();render();shDib(false);return;}
+    const by=new Map(DATA.map(x=>[x.c,x]));hechos.forEach(s=>{const x=by.get(s.c);if(x){x.l=op.l;x.lf=1;}});
+    S.fl=new Set(hechos.map(s=>s.c));listo();
+    const k=hechos.length;
+    aviso(`${k===1?"1 reserva":k+" reservas"} → ${op.cap} pax${om.size?` · ${om.size} ya había${om.size===1?"":"n"} cambiado en otro aparato`:""}`,()=>deshacerAn(hechos,op));
+    if(om.size)aplicaAsg();
+  },e=>{SH.busy=false;SH.err=errTxt(e);shDib(false);});
+}
+/* deshacer: las que tenían asignación en la tabla vuelven a ella; las que no, se anulan y vuelven a lo que mostraban (el catálogo por título) */
+function deshacerAn(hechos,op){
+  const con=hechos.filter(s=>s.pa),sin=hechos.filter(s=>!s.pa);
+  let p=Promise.resolve();
+  if(con.length)p=p.then(()=>AsignacionesCB.asignar(con.map(s=>({codigo:s.c,alias:s.pa,antes:op.v}))));
+  if(sin.length)p=p.then(()=>AsignacionesCB.asignar(sin.map(s=>({codigo:s.c,alias:"",antes:op.v})),true));
+  p.then(()=>{const by=new Map(DATA.map(x=>[x.c,x]));
+    con.forEach(s=>{const x=by.get(s.c);if(x){x.l=digA(s.pa);x.lf=1;}});
+    sin.forEach(s=>{const x=by.get(s.c);if(x){x.l=s.l;x.lf=s.lf;}});
+    S.fl=new Set(hechos.map(s=>s.c));avisos();render();S.fl=null;
+    aviso(hechos.length===1?"Se deshizo: vuelve a su anuncio anterior":"Se deshizo: "+hechos.length+" reservas vuelven a su anuncio anterior");},
+    e=>aviso("No se pudo deshacer: "+errTxt(e)));
+}
+
+/* ---- nombre ---- */
+function nmPanel(c){const m=window.NombresCB?NombresCB.mapa()[String(c).toUpperCase()]:null;return m&&m.nombre?m.nombre:"";}
+function aplicaNm(r,nombre,cp,cor){r.hn=nombre;r.g=kpiNombre(nombre);r.nf=kpiNombreEst(nombre);r.cp=cp;r.cor=cor;}
+function shNm(foco){
+  const r=DATA.find(x=>x.c===SH.c);if(!r){shCerrar();return;}
+  const v=SH.val==null?r.hn:SH.val;
+  SH.e.innerHTML=`<div class="hd"><h2 id="sht">Corregir nombre</h2>${shX}</div>
+   <p class="shs" style="margin-top:0">Reserva <b>${esc(r.c)}</b> · llega el ${dFull(r.ci)}</p>
+   <div class="shq"><small>Nombre en Airbnb</small><b>${esc(r.ho||"—")}</b></div>
+   <label for="shi">Nombre y apellido</label>
+   <input type="text" id="shi" value="${esc(v)}" maxlength="${NombresCB.MAX}" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-describedby="shh" ${SH.busy?"disabled":""}>
+   <p class="hint" id="shh" role="status"></p>
+   ${SH.err?`<p class="err" role="alert" style="margin-top:8px">${esc(SH.err)}</p>`:""}
+   <div class="acts"><button type="button" class="sbtn p" id="shg" disabled>Guardar</button><button type="button" class="sbtn" id="shc" ${SH.busy?"disabled":""}>Cancelar</button>${r.cp?`<button type="button" class="sbtn lk" id="shr" ${SH.busy?"disabled":""}>Volver al nombre de Airbnb</button>`:""}</div>
+   <p class="nota">Se guarda para toda la app. Las demás pantallas lo muestran después de <a href="../sincronizar/">Sincronizar</a>.</p>`;
+  shBase();
+  const i=$("shi"),g=$("shg"),h=$("shh");
+  const chk=()=>{const t=NombresCB.limpio(i.value),m=NombresCB.validar(t),igual=t===NombresCB.limpio(r.hn);SH.val=i.value;
+    i.setAttribute("aria-invalid",m&&t?"true":"false");
+    if(m&&t){h.className="hint err";h.textContent=m;}
+    else if(!t){h.className="hint";h.textContent="Escribe el nombre y el apellido completos.";}
+    else if(kpiNombreEst(t)===1||kpiNombreEst(t)===4){h.className="hint warn";h.textContent=(kpiNombreEst(t)===1?"Falta el apellido.":"El apellido está incompleto.")+" Igual se puede guardar.";}
+    else{h.className="hint";h.textContent=igual?"Es el nombre actual.":"Como se leerá en toda la app.";}
+    g.disabled=SH.busy||!!m||igual;};
+  i.oninput=chk;chk();
+  i.onkeydown=e=>{if(e.key==="Enter"&&!g.disabled){e.preventDefault();g.click();}};
+  g.onclick=()=>guardarNm(r,NombresCB.limpio(i.value));
+  const rb=$("shr");if(rb)rb.onclick=()=>volverNm(r);
+  if(foco){i.focus({preventScroll:true});const n=i.value.length;try{i.setSelectionRange(n,n);}catch(e){}}
+}
+function snapNm(r){return {hn:r.hn,cp:r.cp,cor:r.cor};}
+function guardarNm(r,nuevo){
+  if(SH.busy||NombresCB.validar(nuevo))return;
+  const prev=snapNm(r),antes=nmPanel(r.c);
+  SH.busy=true;SH.err="";shDib(false);
+  NombresCB.corregir(r.c,nuevo,r.ho,antes).then(()=>{
+    aplicaNm(r,nuevo,1,1);S.fl=new Set([r.c]);listo();
+    aviso("Nombre guardado: "+nuevo,()=>deshacerNm(r,prev,nuevo));
+  },e=>{SH.busy=false;SH.err=errTxt(e);
+    if(/cambi[oó] en otro/i.test(String(e&&e.message))){SH.err="Este nombre ya se había cambiado desde otro aparato. Ya lo actualicé: revisa y guarda otra vez.";NombresCB.cargar().then(()=>{const m=nmPanel(r.c);if(m){aplicaNm(r,m,1,1);render();}shDib(false);},()=>{});}
+    shDib(false);});
+}
+function volverNm(r){
+  if(SH.busy)return;const prev=snapNm(r),antes=nmPanel(r.c);SH.busy=true;SH.err="";shDib(false);
+  NombresCB.restaurar(r.c,antes).then(()=>{
+    aplicaNm(r,r.ho,0,0);S.fl=new Set([r.c]);listo();
+    aviso("Vuelve al nombre de Airbnb: "+r.ho,()=>deshacerNm(r,prev,r.ho,true));
+  },e=>{SH.busy=false;SH.err=errTxt(e);shDib(false);});
+}
+/* deshacer: si antes había una corrección en la tabla se vuelve a escribir; si no, se anula la nueva. La fila vuelve a lo que mostraba */
+function deshacerNm(r,prev,actual,eraRestaurado){
+  const p=prev.cp?NombresCB.corregir(r.c,prev.hn,r.ho,eraRestaurado?"":actual):NombresCB.restaurar(r.c,actual);
+  p.then(()=>{aplicaNm(r,prev.hn,prev.cp,prev.cor);S.fl=new Set([r.c]);render();S.fl=null;aviso("Se deshizo: "+prev.hn);},e=>aviso("No se pudo deshacer: "+errTxt(e)));
+}
+
+/* ---- clics (delegado: las filas se vuelven a pintar) ---- */
+document.addEventListener("click",e=>{const b=e.target.closest?e.target.closest("[data-pn],[data-pa]"):null;if(!b)return;e.stopPropagation();
+  if(b.dataset.pn)shAbrir("n",b.dataset.pn,b);else shAbrir("a",b.dataset.pa,b);});
+/* si otro aparato corrigió nombres y la copia se refresca en segundo plano, se aplican (nunca se quita una corrección sola) */
+addEventListener("cb-nombres",()=>{if(!window.NombresCB)return;const m=NombresCB.mapa();let c=false;DATA.forEach(r=>{const x=m[String(r.c).toUpperCase()];if(x&&x.nombre&&NombresCB.limpio(x.nombre)!==r.hn){aplicaNm(r,NombresCB.limpio(x.nombre),1,1);c=true;}});if(c&&!SH.on)render();});
+/* si otro aparato asignó anuncios y la copia se refresca en segundo plano, se aplican (nunca se quita una asignación sola) */
+addEventListener("cb-asign",()=>{if(!window.AsignacionesCB)return;if(aplicaAsg()&&!SH.on){avisos();render();}});
+
 const mq=window.matchMedia("(max-width:820px)");
 const setW=()=>{S.wide=!mq.matches;render();};
 mq.addEventListener?mq.addEventListener("change",setW):mq.addListener(setW);

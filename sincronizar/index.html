@@ -5,11 +5,15 @@
 <meta name="cb-modulo" content="sincronizar">
 <script src="../auth.js"></script>
 <script src="../listings_cb_v1_2026-11-10_1330.js"></script>
+<script src="../nombres_cb_v1_2026-12-17_1940.js"></script>
+<script src="../asignaciones_cb_v1_2026-12-17_2012.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cima Blanca · Sincronizar con Drive</title>
 <meta name="theme-color" content="#0a2233">
 <link rel="stylesheet" href="../estilos_cb_v1_2026-10-15_2125.css">
 <script src="../tema_cb_v1_2026-10-15_2125.js"></script>
+<!-- v19 (17 dic 2026, Ecuador): aplica al maestro el anuncio asignado por reserva desde KPI (hoja ANUNCIO_RESERVA del Apps Script de Parámetros v8b), por código de confirmación: listing = anuncio asignado (4, 6 u 8 pax) y listing_fijo = true; lo mismo en los ingresos adicionales de esa reserva. Manda sobre el catálogo por título: si el título de Airbnb cambia o se repite en otro anuncio, la reserva sigue en el pax que se le asignó. Si no se puede leer la tabla usa la última copia guardada o publica con el catálogo por título y lo avisa; nada de lo anterior cambia. -->
+<!-- v18 (17 dic 2026, Ecuador): aplica al maestro la tabla de nombres corregidos desde KPI (hoja NOMBRES_CORREGIDOS del Apps Script de Parámetros v8), por código de confirmación: huesped = nombre corregido, huesped_airbnb = nombre original, nombre_corregido = true. Va después de los nombres corregidos en Cancelaciones (v15) y los reemplaza si hay dos para el mismo código. Si no se puede leer, usa la copia guardada o publica con los nombres del CSV y lo avisa; nada de lo anterior cambia. -->
 <!-- v17 (27 nov 2026 12:20, Ecuador): arregla el aviso «Desactualizado» que no se quitaba. El modo automático solo miraba los CSV de Airbnb; ahora mira las mismas fuentes que el servidor (CSV de Pagados y Pendientes y las hojas de Directas y Adicionales), así que guardar un extra o una reserva directa vuelve a generar el resumen. Textos del modo automático ajustados. La lectura, validación y publicación no cambian; ING_VER sigue en 11. Vuelta atrás: v16. -->
 <!-- v16 (25 nov 2026 19:59): el maestro ahora lleva dentro la versión del proceso (proceso_version); así Ingresos sabe si el resumen está al día sin depender de la marca guardada en cada aparato. Con «&ver=1» (lo manda Ingresos cuando la versión no coincide) el modo automático no se salta el proceso aunque no haya CSV nuevos. La marca local se sigue guardando (compatibilidad). Nada se elimina. -->
 <!-- v15 (24 nov 2026): aplica al maestro los nombres de huésped corregidos en Cancelaciones (por código de confirmación): huesped = nombre corregido, huesped_airbnb = nombre original del CSV, nombre_corregido = true; avisa si un código no existe o si Airbnb cambió el nombre; el Excel agrega «Huésped (Airbnb)». -->
@@ -99,7 +103,7 @@
   <header class="apphead">
     <a class="backbtn" href="../parametros/" aria-label="Volver a Configuración"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 6l-6 6 6 6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
     <img class="logo" src="../Cima-Blanca-logo.png" alt="Cima Blanca">
-    <div class="ttl"><b>Cima Blanca</b><span>Sincronizar con Drive · v17</span></div>
+    <div class="ttl"><b>Cima Blanca</b><span>Sincronizar con Drive · v18</span></div>
   </header>
   <p class="note" style="margin:0 0 16px">Lee Airbnb, reservas directas e ingresos adicionales desde Google Drive y actualiza sola el archivo consolidado en PROCESADO.</p>
 
@@ -823,6 +827,8 @@
         try { validarMaestro(master, adicionales); } catch (ve) { ve.noPublicable = true; throw ve; }
       })
       .then(function () { return aplicarNombresCorregidos(master); })
+      .then(function () { return aplicarNombresPanel(master); })
+      .then(function () { return aplicarAsignacionesPanel(master, adicionales); })
       .then(function () {
         var resumen = computeResumen(master, adicionales);
         var datos = { resumen: resumen, reservas: master, ingresos_adicionales: adicionales, resoluciones: buildPayload(master, adicionales, resumen).resoluciones };
@@ -878,6 +884,61 @@
         log("Aviso: no pude leer los nombres corregidos (" + (e && e.message ? e.message : e) + "). El maestro se publica con los nombres del CSV; vuelve a sincronizar para aplicarlos.");
         return 0;
       });
+  }
+
+  /* v18: nombres corregidos desde KPI (hoja NOMBRES_CORREGIDOS). La clave es el código de confirmación en MAYÚSCULAS (así se guarda) y nunca el nombre.
+     Si no se puede leer la tabla se usa la última copia guardada en este aparato; si tampoco hay, el maestro se publica con los nombres del CSV y el aviso lo dice. */
+  function aplicarNombresPanel(master) {
+    var NB = window.NombresCB;
+    if (!NB) return Promise.resolve(0);
+    var limpia = function (s) { return limpiaNombre(NB.limpio(s)); };
+    return NB.cargar().then(function () { return true; }, function (e) {
+      log("Aviso: no pude leer los nombres corregidos del panel (" + (e && e.message ? e.message : e) + "). Uso la última copia guardada en este aparato.");
+      return false;
+    }).then(function () {
+      var tabla = NB.mapa(), byCode = {}, n = 0;
+      master.forEach(function (r) { byCode[String(r.codigo_confirmacion).toUpperCase()] = r; });
+      Object.keys(tabla).forEach(function (cod) {
+        var x = tabla[cod], nuevo = limpia(x.nombre), r = byCode[cod];
+        if (!nuevo) return;
+        if (!r) { log("Aviso: el nombre corregido de " + cod + " («" + nuevo + "») no tiene reserva en los CSV; no se aplicó."); return; }
+        var csv = limpia(r.huesped_airbnb || r.huesped), orig = limpia(x.original);
+        if (orig && csv && csv !== orig && csv !== nuevo) log("Aviso: Airbnb cambió el nombre de " + cod + " («" + orig + "» → «" + csv + "»). Se conserva el nombre corregido: «" + nuevo + "».");
+        if (!r.huesped_airbnb) r.huesped_airbnb = limpia(r.huesped) || orig;
+        r.huesped = nuevo; r.nombre_corregido = true; n++;
+      });
+      log(n ? ("Nombres corregidos desde KPI aplicados al maestro: " + n + " ✓") : "Nombres corregidos desde KPI: ninguno pendiente de aplicar.");
+      return n;
+    });
+  }
+
+  /* v19: anuncio asignado por reserva desde KPI (hoja ANUNCIO_RESERVA). La clave es el código de confirmación en MAYÚSCULAS y nunca el título.
+     Manda sobre el catálogo por título: el título puede cambiar o repetirse; la reserva se queda en el pax que se le asignó.
+     Si no se puede leer la tabla se usa la última copia guardada en este aparato; si tampoco hay, el maestro se publica con el catálogo por título y el aviso lo dice. */
+  function aplicarAsignacionesPanel(master, adicionales) {
+    var AS = window.AsignacionesCB;
+    if (!AS) return Promise.resolve(0);
+    return AS.cargar().then(function () { return true; }, function (e) {
+      log("Aviso: no pude leer el anuncio asignado por reserva (" + (e && e.message ? e.message : e) + "). Uso la última copia guardada en este aparato.");
+      return false;
+    }).then(function () {
+      var tabla = AS.mapa(), byCode = {}, n = 0, sin = 0, otro = 0, ex = 0, falta = [];
+      master.forEach(function (r) { byCode[String(r.codigo_confirmacion).toUpperCase()] = r; });
+      Object.keys(tabla).forEach(function (cod) {
+        var alias = tabla[cod], r = byCode[cod];
+        if (!r) { falta.push(cod); return; }
+        var antes = String(r.listing || "").trim();
+        if (!antes || /^sin asignar$/i.test(antes)) sin++; else if (antes !== alias) otro++;
+        r.listing = alias; r.listing_fijo = true; n++;
+      });
+      (adicionales || []).forEach(function (a) {
+        var alias = tabla[String(a.codigo_confirmacion).toUpperCase()];
+        if (alias) { a.listing = alias; a.listing_fijo = true; ex++; }
+      });
+      if (falta.length) log("Aviso: " + falta.length + " reserva(s) con anuncio asignado no están en los CSV (" + falta.slice(0, 5).join(", ") + (falta.length > 5 ? "…" : "") + "); no se aplicaron.");
+      log(n ? ("Anuncios asignados desde KPI aplicados al maestro: " + n + " ✓" + (sin || otro ? " (" + sin + " estaban «Sin asignar» y " + otro + " apuntaban a otro anuncio por su título)" : "") + (ex ? " · " + ex + " ingreso(s) adicional(es) de esas reservas" : "")) : "Anuncios asignados desde KPI: ninguno pendiente de aplicar.");
+      return n;
+    });
   }
 
   function guardarInfoSync(n) {
