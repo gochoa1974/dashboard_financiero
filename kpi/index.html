@@ -19,7 +19,7 @@
 <script src="../cancel_cb_v1_2026-11-26_1600.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<!-- v1.8 (18 dic 2026): el histórico (199 reservas: 192 de Airbnb por los CSV de 4 · 6 · 8 pax + 7 directas) ya viene FIJO por código de reserva: no hay que volver a asignarlo ni se mueve si cambia el título del anuncio. Solo las reservas nuevas piden confirmar su capacidad. Necesita historico_pax_cb_v1_2026-12-18_1138.js y asignaciones_cb_v3_2026-12-18_1138.js. Sin cambios en el Apps Script. -->
+<!-- v1.8 (18 dic 2026): se quita el botón «Asignar desde CSV de Airbnb» de Reservas (ya no hace falta); las reservas nuevas se confirman con el lápiz. el histórico (199 reservas: 192 de Airbnb por los CSV de 4 · 6 · 8 pax + 7 directas) ya viene FIJO por código de reserva: no hay que volver a asignarlo ni se mueve si cambia el título del anuncio. Solo las reservas nuevas piden confirmar su capacidad. Necesita historico_pax_cb_v1_2026-12-18_1138.js y asignaciones_cb_v3_2026-12-18_1138.js. Sin cambios en el Apps Script. -->
 <!-- v1.7 (18 dic 2026): las reservas ya asignadas a 4, 6 u 8 pax quedan BLOQUEADAS: el lápiz pasa a candado y solo se cambian con «Desbloquear» + confirmación (queda registrado como «KPI · corrección desbloqueada»). «Asignar desde CSV» tampoco las toca. El aviso «sin capacidad confirmada» solo cuenta las reservas aún no asignadas. -->
 <!-- v1.6 (18 dic 2026): «Asignar desde CSV» ahora acepta el CSV completo con los 3 anuncios mezclados: cada reserva toma su pax por el título de Airbnb según la tabla de nombres; los títulos nuevos salen «Por validar» (4 · 6 · 8) y, al validarlos, quedan guardados en la tabla. El lápiz también guarda el título. KPI avisa de los títulos nuevos. Sin cambios en el Apps Script ni en otras pantallas. -->
 <!-- v1.5 (18 dic 2026): selector «Todos · 4 pax · 6 pax · 8 pax» en las 4 pestañas: ingresos, noches, ocupación, ADR, estadía, ventana de reserva, cancelaciones y limpieza salen solo del anuncio elegido (por el pax fijado en cada reserva). Un solo calendario: la ocupación de un anuncio es lo que aporta al departamento y las 3 suman el total. Gastos fijos del departamento no se reparten. Indicadores trae «Los 3 anuncios, lado a lado». Sin cambios en otras pantallas ni en el Apps Script. -->
@@ -944,11 +944,11 @@ function kpiAvisos(){
   var pen=false;try{pen=!!window.AsignacionesCB&&(!window.CB||typeof CB.puede!=="function"||CB.puede("parametros"));}catch(e){}
   var np=0;DATA_ALL.forEach(function(r){if(r.l&&!r.lf)np++;});
   if(n)h+='<div class="aviso" data-av="an">'+n+(n===1?' reserva no tiene':' reservas no tienen')+' anuncio asignado.'+(pen?' Toca el lápiz junto a «Sin anuncio» y elige 4, 6 u 8 pax.':' Pide a quien tenga permiso de Parámetros que las asigne.')+'</div>';
-  if(np)h+='<div class="aviso" data-av="np">'+np+(np===1?' reserva sin':' reservas sin')+' capacidad confirmada (4, 6 u 8 pax): hoy se ven en su pax solo por el título del anuncio.'+(pen?' Confirma cada una con el lápiz o súbela en «Asignar desde CSV de Airbnb»; al confirmarla queda bloqueada.':' Pide a quien tenga permiso de Parámetros que lo confirme.')+'</div>';
+  if(np)h+='<div class="aviso" data-av="np">'+np+(np===1?' reserva sin':' reservas sin')+' capacidad confirmada (4, 6 u 8 pax): hoy se ven en su pax solo por el título del anuncio.'+(pen?' Confírmala con el lápiz junto a su anuncio; al confirmarla queda bloqueada.':' Pide a quien tenga permiso de Parámetros que lo confirme.')+'</div>';
   var tn=kpiTitNuevos();
   if(tn.length){var eh=function(x){return String(x).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});};
     var ls=tn.slice(0,2).map(function(e){return '«'+eh(e.t)+'»'+(e.r?' · '+e.r+(e.r===1?' reserva':' reservas'):'');}).join(', ')+(tn.length>2?' y '+(tn.length-2)+' más':'');
-    h+='<div class="aviso" data-av="tn">'+(tn.length===1?'1 título de anuncio es nuevo y no está':tn.length+' títulos de anuncio son nuevos y no están')+' en la tabla de nombres: '+ls+'.'+(pen?' Elige su pax con el lápiz de una de sus reservas o con «Asignar desde CSV de Airbnb»: así queda guardado para las próximas.<a href="../anuncios/">Validar en Anuncios</a>':' Pide a quien tenga permiso de Parámetros que lo valide.')+'</div>';}
+    h+='<div class="aviso" data-av="tn">'+(tn.length===1?'1 título de anuncio es nuevo y no está':tn.length+' títulos de anuncio son nuevos y no están')+' en la tabla de nombres: '+ls+'.'+(pen?' Elige su pax con el lápiz de una de sus reservas: así queda guardado para las próximas.<a href="../anuncios/">Validar en Anuncios</a>':' Pide a quien tenga permiso de Parámetros que lo valide.')+'</div>';}
   $k("avisos").innerHTML=h;}
 /* anuncio que se estaba mirando (solo en esta pestaña del navegador) */
 function kpiAnLeer(){var v="all";try{v=sessionStorage.getItem("cb_kpi_an")||"all";}catch(e){}
@@ -2303,7 +2303,8 @@ function deshacerNm(r,prev,actual,eraRestaurado){
 document.addEventListener("click",e=>{const b=e.target.closest?e.target.closest("[data-pn],[data-pa]"):null;if(!b)return;e.stopPropagation();
   if(b.dataset.pn)shAbrir("n",b.dataset.pn,b);else shAbrir("a",b.dataset.pa,b);});
 /* botón «Asignar desde CSV de Airbnb» (solo con permiso de Parámetros) */
-(function(){const b=$("csvb");if(!b)return;if(!puedeAn()){b.hidden=true;return;}b.hidden=false;b.onclick=()=>{csvNuevo();shAbrir("c","",b);};})();
+(function(){const b=$("csvb");if(!b)return;/* v1.8: el botón ya no se muestra (el histórico viene fijo; las reservas nuevas se confirman con el lápiz). La hoja sigue en el código y se abre solo en pruebas (window.__CSVB). */
+  if(!puedeAn()||!window.__CSVB){b.hidden=true;return;}b.hidden=false;b.onclick=()=>{csvNuevo();shAbrir("c","",b);};})();
 /* si otro aparato corrigió nombres y la copia se refresca en segundo plano, se aplican (nunca se quita una corrección sola) */
 addEventListener("cb-nombres",()=>{if(!window.NombresCB)return;const m=NombresCB.mapa();let c=false;DATA_ALL.forEach(r=>{const x=m[String(r.c).toUpperCase()];if(x&&x.nombre&&NombresCB.limpio(x.nombre)!==r.hn){aplicaNm(r,NombresCB.limpio(x.nombre),1,1);c=true;}});if(c&&!SH.on)render();});
 /* si otro aparato asignó anuncios y la copia se refresca en segundo plano, se aplican (nunca se quita una asignación sola) */
