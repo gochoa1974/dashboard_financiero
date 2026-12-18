@@ -14,10 +14,12 @@
 <script src="../tema_cb_v1_2026-10-15_2125.js"></script>
 <script src="../listings_cb_v1_2026-11-10_1330.js"></script>
 <script src="../nombres_cb_v1_2026-12-17_1940.js"></script>
-<script src="../asignaciones_cb_v2_2026-12-18_0905.js"></script>
+<script src="../historico_pax_cb_v1_2026-12-18_1138.js"></script>
+<script src="../asignaciones_cb_v3_2026-12-18_1138.js"></script>
 <script src="../cancel_cb_v1_2026-11-26_1600.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<!-- v1.8 (18 dic 2026): el histórico (199 reservas: 192 de Airbnb por los CSV de 4 · 6 · 8 pax + 7 directas) ya viene FIJO por código de reserva: no hay que volver a asignarlo ni se mueve si cambia el título del anuncio. Solo las reservas nuevas piden confirmar su capacidad. Necesita historico_pax_cb_v1_2026-12-18_1138.js y asignaciones_cb_v3_2026-12-18_1138.js. Sin cambios en el Apps Script. -->
 <!-- v1.7 (18 dic 2026): las reservas ya asignadas a 4, 6 u 8 pax quedan BLOQUEADAS: el lápiz pasa a candado y solo se cambian con «Desbloquear» + confirmación (queda registrado como «KPI · corrección desbloqueada»). «Asignar desde CSV» tampoco las toca. El aviso «sin capacidad confirmada» solo cuenta las reservas aún no asignadas. -->
 <!-- v1.6 (18 dic 2026): «Asignar desde CSV» ahora acepta el CSV completo con los 3 anuncios mezclados: cada reserva toma su pax por el título de Airbnb según la tabla de nombres; los títulos nuevos salen «Por validar» (4 · 6 · 8) y, al validarlos, quedan guardados en la tabla. El lápiz también guarda el título. KPI avisa de los títulos nuevos. Sin cambios en el Apps Script ni en otras pantallas. -->
 <!-- v1.5 (18 dic 2026): selector «Todos · 4 pax · 6 pax · 8 pax» en las 4 pestañas: ingresos, noches, ocupación, ADR, estadía, ventana de reserva, cancelaciones y limpieza salen solo del anuncio elegido (por el pax fijado en cada reserva). Un solo calendario: la ocupación de un anuncio es lo que aporta al departamento y las 3 suman el total. Gastos fijos del departamento no se reparten. Indicadores trae «Los 3 anuncios, lado a lado». Sin cambios en otras pantallas ni en el Apps Script. -->
@@ -25,7 +27,7 @@
 <!-- v1.3 (17 dic 2026): el anuncio se asigna POR RESERVA (código de confirmación) a 4, 6 u 8 pax, no por título: si el título del anuncio cambia o se repite, la reserva sigue en su pax. Se guarda en la tabla ANUNCIO_RESERVA (Apps Script de Parámetros v8b), manda sobre el catálogo por título y Sincronizar v19 lo lleva al maestro. «También a las otras N reservas sin anuncio con este título» aplica en lote solo a las que hoy están sin anuncio. Necesita asignaciones_cb_v1_2026-12-17_2012.js. No cambia ninguna cifra. -->
 <!-- v1.2 (17 dic 2026): en cada reserva hay un lápiz junto al nombre (corregir nombre y apellido, se guarda por código de reserva en la tabla NOMBRES_CORREGIDOS del Apps Script de Parámetros v8) y otro junto al anuncio (asignar a 4, 6 u 8 pax en el catálogo de Anuncios). Solo se ven con permiso de Parámetros. Necesita nombres_cb_v1_2026-12-17_1940.js. No cambia ninguna cifra. -->
 <!-- v1.1 (17 dic 2026): Reservas marca con una etiqueta los nombres sin apellido, con apellido incompleto o raros (comas / dos personas) y las reservas sin anuncio; botones «Ver solo nombres por revisar» y «Ver solo reservas sin anuncio»; limpia las marcas invisibles de dirección del nombre. No cambia ninguna cifra. -->
-<!-- KPI v1.7 (18 dic 2026): pantalla nueva, con su propia tarjeta en la barra (KPI · Hoy · Dinero · Reservas · Hotelería) y en el Dashboard. No cambia ni quita nada de las demás pantallas.
+<!-- KPI v1.8 (18 dic 2026): pantalla nueva, con su propia tarjeta en la barra (KPI · Hoy · Dinero · Reservas · Hotelería) y en el Dashboard. No cambia ni quita nada de las demás pantallas.
      Lee solo lo que la app ya guarda en este aparato: reservas y extras del maestro de Ingresos (cimablanca_ing_maestro), cancelaciones (cimablanca_canc_data), costo de limpieza de Parámetros (cb_hot_limp_v1),
      anuncios (cb_listings_v1) y gastos de la hoja Gastos (cb_gastos_base_v1 + cb_gastos_ops_v4). No escribe nada, salvo refrescar la copia del costo de limpieza que ya usa Hotelería.
      Vuelta atrás: borrar la carpeta kpi/ y poner los index.html anteriores de beta/ y dashboard/. -->
@@ -931,8 +933,9 @@ function kpiPedirLimp(cb){
 function kpiTitNuevos(){
   var L=window.ListingsCB;if(!L||typeof L.alias!=="function")return [];
   var m={},o=[],nk=function(s){return String(s==null?"":s).replace(/\s+/g," ").trim().toLowerCase();};
-  DATA_ALL.forEach(function(r){var t=String(r.an||"").replace(/\s+/g," ").trim();if(!t||L.alias(t))return;var k=nk(t),e=m[k];if(!e){e=m[k]={t:t,r:0};o.push(e);}e.r++;});
-  try{var d=L.datos();((d&&d.nombres)||[]).forEach(function(x){if(x.alias)return;var t=String(x.nombre||"").replace(/\s+/g," ").trim(),k=nk(t);if(t&&!m[k]){m[k]={t:t,r:+x.reservas||0};o.push(m[k]);}});}catch(e){}
+  var tot={},fx={};DATA_ALL.forEach(function(r){var q=nk(r.an);if(!q)return;tot[q]=(tot[q]||0)+1;if(r.lf)fx[q]=(fx[q]||0)+1;});
+  DATA_ALL.forEach(function(r){if(r.lf)return;var t=String(r.an||"").replace(/\s+/g," ").trim();if(!t||L.alias(t))return;var k=nk(t),e=m[k];if(!e){e=m[k]={t:t,r:0};o.push(e);}e.r++;});
+  try{var d=L.datos();((d&&d.nombres)||[]).forEach(function(x){if(x.alias)return;var t=String(x.nombre||"").replace(/\s+/g," ").trim(),k=nk(t);if(tot[k]&&tot[k]===(fx[k]||0))return;if(t&&!m[k]){m[k]={t:t,r:+x.reservas||0};o.push(m[k]);}});}catch(e){}
   o.sort(function(a,b){return b.r-a.r;});return o;}
 /* avisos de arriba: se vuelven a armar cuando se asigna un anuncio (los lápices) */
 function kpiAvisos(){
@@ -1944,6 +1947,8 @@ function shBase(){const x=$("shx");if(x)x.onclick=()=>{if(!SH.busy)shCerrar();};
 /* ---- anuncio: se elige por capacidad (4 · 6 · 8 pax) y se guarda POR RESERVA; el título del anuncio puede variar ---- */
 const up=c=>String(c||"").toUpperCase();
 function asgMapa(){return window.AsignacionesCB?AsignacionesCB.mapa():{};}
+/* lo que la TABLA tiene hoy (sin el histórico fijo): con eso se compara «antes» al guardar */
+function asgPrior(){return window.AsignacionesCB?(AsignacionesCB.mapaSrv?AsignacionesCB.mapaSrv():AsignacionesCB.mapa()):{};}
 function origDe(c){const d=window.AsignacionesCB&&AsignacionesCB.detalle?AsignacionesCB.detalle(c):null;return d&&d.origen?String(d.origen):"";}
 /* «2026-12-18 09:10:00» → «18 dic · 09:10» */
 function cuando(t){const m=/^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2})/.exec(String(t||""));return m?dShort(m[1])+" · "+m[2]:"";}
@@ -1999,7 +2004,7 @@ function shAn(foco){
 function aplicaAsg(){const m=asgMapa();let c=false;DATA_ALL.forEach(x=>{const a=m[up(x.c)],l=a?digA(a):0;if(l&&(x.l!==l||!x.lf)){x.l=l;x.lf=1;c=true;}});return c;}
 function asignarAn(r,op){
   if(!op||SH.busy)return;
-  const corr=!!r.lf&&SH.unl,lote=[r].concat(SH.sw&&!corr?otrosDe(r):[]),prior=asgMapa();
+  const corr=!!r.lf&&SH.unl,lote=[r].concat(SH.sw&&!corr?otrosDe(r):[]),prior=asgPrior();
   const items=lote.map(x=>({codigo:x.c,alias:op.v,titulo:x.an,antes:prior[up(x.c)]||"",origen:x.c===r.c?(corr?"KPI · corrección desbloqueada":"KPI · lápiz"):"KPI · lote por título"}));
   const snap=lote.map(x=>({c:x.c,l:x.l,lf:x.lf||0,pa:prior[up(x.c)]||"",po:origDe(x.c),v:op.v}));
   const rec=SH.rt&&tituloNuevo(r);
@@ -2179,7 +2184,7 @@ function csvArchivos(fs){
 /* guarda por tandas (la librería parte en 400) y deja el origen en cada reserva; si se corta a medias dice cuántas alcanzó */
 function csvAsignar(op,cl){
   if(!op||!cl||SH.busy)return;
-  const prior=asgMapa(),origen=csvOrigen(op),items=[],snap=[];
+  const prior=asgPrior(),origen=csvOrigen(op),items=[],snap=[];
   const skip=new Set(cl.ya.concat(cl.conflicto).map(x=>x.c));
   cl.cods.forEach((v,c)=>{if(skip.has(c))return;const r=csvPorC().get(c),pa=prior[c]||"";items.push({codigo:c,alias:op.v,titulo:v.an,antes:pa,origen:origen});snap.push({c:c,l:r?r.l:0,lf:r?(r.lf||0):0,pa:pa,po:origDe(c),v:op.v});});
   SH.busy=true;SH.err="";shDib(false);
@@ -2214,7 +2219,7 @@ function csvAsignarMix(cm){
   if(!cm||SH.busy)return;
   const ops=opsAn(),opL=l=>ops.find(o=>o.l===l),nuevosT=cm.grupos.filter(g=>!g.conocido&&g.Lef&&opL(g.Lef));
   if(!cm.items.length&&!nuevosT.length)return;
-  const prior=asgMapa(),porC=csvPorC(),nm=csvNom(),items=[],snap=[];
+  const prior=asgPrior(),porC=csvPorC(),nm=csvNom(),items=[],snap=[];
   cm.items.forEach(x=>{const o=opL(x.L),pa=prior[x.c]||"";if(!o)return;
     items.push({codigo:x.c,alias:o.v,titulo:x.v.an,antes:pa,origen:("CSV Airbnb · mezclado · "+o.cap+" pax · "+nm).slice(0,120)});
     snap.push({c:x.c,l:x.r?x.r.l:0,lf:x.r?(x.r.lf||0):0,pa:pa,po:origDe(x.c),v:o.v});});

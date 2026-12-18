@@ -6,12 +6,14 @@
 <script src="../auth.js"></script>
 <script src="../listings_cb_v1_2026-11-10_1330.js"></script>
 <script src="../nombres_cb_v1_2026-12-17_1940.js"></script>
-<script src="../asignaciones_cb_v2_2026-12-18_0905.js"></script>
+<script src="../historico_pax_cb_v1_2026-12-18_1138.js"></script>
+<script src="../asignaciones_cb_v3_2026-12-18_1138.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cima Blanca · Sincronizar con Drive</title>
 <meta name="theme-color" content="#0a2233">
 <link rel="stylesheet" href="../estilos_cb_v1_2026-10-15_2125.css">
 <script src="../tema_cb_v1_2026-10-15_2125.js"></script>
+<!-- v22 (18 dic 2026, Ecuador): el histórico (199 reservas: 192 de Airbnb por los CSV de 4 · 6 · 8 pax + 7 directas) ya viene fijo por código de reserva (historico_pax_cb_v1 + asignaciones_cb v3): el maestro y el Excel salen con la capacidad correcta sin volver a asignar, y su origen dice «Histórico · CSV de Airbnb…». Solo las reservas nuevas piden confirmar. Nada más cambia. -->
 <!-- v21 (18 dic 2026, Ecuador): el Excel consolidado trae dos columnas claras en Reservas: «Anuncio publicado en Airbnb» (el nombre que sale en Airbnb para esa reserva) y «Capacidad asignada» (4 pax · 6 pax · 8 pax, o «Sin asignar»); en Ingresos Adicionales, «Capacidad asignada». Reemplazan a «Anuncio» y «Pax» (mismos datos). «Anuncio fijo» = Sí significa que la reserva está bloqueada en esa capacidad. Nada más cambia. -->
 <!-- v20 (18 dic 2026, Ecuador): trazabilidad del anuncio por reserva. Cada reserva (y cada ingreso adicional) del maestro lleva ahora de dónde sale su pax: listing_origen = «CSV Airbnb · 6 pax · archivo», «KPI · lápiz», «KPI · lote por título», «Por título (catálogo de Anuncios)» o «Sin asignar» (con listing_fijo = true cuando la asignación es por reserva). El registro de Sincronizar muestra el resumen 4 · 6 · 8 pax, cuántas son fijas y cuántas salen solo por el título; el Excel suma las columnas Pax, Anuncio fijo y Origen del anuncio. Nada de lo anterior cambia. -->
 <!-- v19 (17 dic 2026, Ecuador): aplica al maestro el anuncio asignado por reserva desde KPI (hoja ANUNCIO_RESERVA del Apps Script de Parámetros v8b), por código de confirmación: listing = anuncio asignado (4, 6 u 8 pax) y listing_fijo = true; lo mismo en los ingresos adicionales de esa reserva. Manda sobre el catálogo por título: si el título de Airbnb cambia o se repite en otro anuncio, la reserva sigue en el pax que se le asignó. Si no se puede leer la tabla usa la última copia guardada o publica con el catálogo por título y lo avisa; nada de lo anterior cambia. -->
