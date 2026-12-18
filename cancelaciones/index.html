@@ -5,6 +5,8 @@
 <meta name="cb-modulo" content="cancelaciones">
 <script src="../auth.js"></script>
 <script src="../listings_cb_v1_2026-11-10_1330.js"></script>
+<script src="../datos_cb_v1_2026-12-18_1824.js"></script>
+<!-- v10.5 (18 dic 2026): el maestro se lee con el lector único (datos_cb_v1). Las reservas se refrescan también al volver a la app y al volver la red. -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <meta name="robots" content="noindex, nofollow">
 <title>Cancelaciones y bloqueos · Cima Blanca</title>
@@ -1202,10 +1204,9 @@ function pintarDriveMsg0(estado, extra) {
 }
 
 function reintentoBtn(on) { const b = $('cDriveBtn'); b.style.display = on ? 'inline-block' : 'none'; if (on) b.textContent = 'Reintentar'; }
-function cargarReservasDesdeDrive() {
-  pintarDriveMsg('leyendo'); reintentoBtn(false);
-  return CB.llamar('maestro', {})
-    .then(r => {
+let MMOD = null;
+function aplicarMaestro(r) {
+      MMOD = r.mod;
       const payload = r.data || {};
       RESERVAS = payload.reservas || [];
       GENERADO = payload.generado || '';
@@ -1213,9 +1214,14 @@ function cargarReservasDesdeDrive() {
       indexarReservas();
       try { localStorage.setItem(RESKEY, JSON.stringify({ reservas: RESERVAS, t: Date.now() })); } catch (e) {}
       pintarDriveMsg('ok');
-    })
+}
+function cargarReservasDesdeDrive(forzar) {
+  pintarDriveMsg('leyendo'); reintentoBtn(false);
+  return CBDatos.traer({ forzar: !!forzar }).then(aplicarMaestro)
     .catch(e => { pintarDriveMsg('error', e.message || e); reintentoBtn(true); });
 }
+window.addEventListener('cb:maestro', e => { if (MMOD !== null && e.detail.mod !== MMOD) aplicarMaestro(e.detail); });
+CBDatos.auto();
 
 function indexarReservas() {
   RES_POR_LABEL = {};
@@ -1497,7 +1503,7 @@ document.addEventListener('click', (e) => {
   if (e.target !== $('cBuscarReserva') && !$('cReservaDropdown').contains(e.target)) ocultarDropdown();
 });
 
-$('cDriveBtn').onclick = () => { pintarDriveMsg('conectando'); cargarReservasDesdeDrive(); };
+$('cDriveBtn').onclick = () => { pintarDriveMsg('conectando'); cargarReservasDesdeDrive(true); };
 window.addEventListener('load', () => {
   CB.ready.then(p => { if (p && !CB.bloqueado) cargarReservasDesdeDrive(); else if (!p) CB.alEntrar = () => cargarReservasDesdeDrive(); });
 });

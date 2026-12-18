@@ -17,6 +17,8 @@
 <script src="../historico_pax_cb_v1_2026-12-18_1138.js"></script>
 <script src="../asignaciones_cb_v3_2026-12-18_1138.js"></script>
 <script src="../cancel_cb_v1_2026-11-26_1600.js"></script>
+<script src="../datos_cb_v1_2026-12-18_1824.js"></script>
+<!-- v1.9 (18 dic 2026): el maestro se lee con el lector único (datos_cb_v1). KPI se actualiza solo y conserva la pestaña y el período. -->
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <!-- v1.8 (18 dic 2026): se quita el botón «Asignar desde CSV de Airbnb» de Reservas (ya no hace falta); las reservas nuevas se confirman con el lápiz. el histórico (199 reservas: 192 de Airbnb por los CSV de 4 · 6 · 8 pax + 7 directas) ya viene FIJO por código de reserva: no hay que volver a asignarlo ni se mueve si cambia el título del anuncio. Solo las reservas nuevas piden confirmar su capacidad. Necesita historico_pax_cb_v1_2026-12-18_1138.js y asignaciones_cb_v3_2026-12-18_1138.js. Sin cambios en el Apps Script. -->
@@ -138,6 +140,8 @@ thead th:first-child{border-top-left-radius:18px}thead th:last-child{border-top-
 th small{display:block;font-weight:500;opacity:.7;letter-spacing:0;font-size:10.5px}
 td{padding:8px 8px;font-size:13px;text-align:right;border-bottom:1px solid var(--line2);vertical-align:middle;white-space:nowrap}
 td.l{text-align:left}
+/* v1.9: en anchos medianos (laptop con menú lateral, tableta horizontal) las 12 columnas entran sin cortarse */
+@media (min-width:801px) and (max-width:1180px){table{min-width:0}thead th,td{padding-left:4px;padding-right:4px}td{font-size:12px}thead th{white-space:normal;font-size:10.5px;letter-spacing:0;vertical-align:bottom}td.l,td .nm,td .tag{white-space:normal}}
 tr.mh{cursor:pointer;background:var(--card)}
 tr.mh td{font-weight:800;border-bottom:1px solid var(--line);padding-block:12px}
 tr.mh:hover td{background:color-mix(in srgb,var(--acc) 6%,var(--card))}
@@ -935,7 +939,7 @@ function kpiTitNuevos(){
   var m={},o=[],nk=function(s){return String(s==null?"":s).replace(/\s+/g," ").trim().toLowerCase();};
   var tot={},fx={};DATA_ALL.forEach(function(r){var q=nk(r.an);if(!q)return;tot[q]=(tot[q]||0)+1;if(r.lf)fx[q]=(fx[q]||0)+1;});
   DATA_ALL.forEach(function(r){if(r.lf)return;var t=String(r.an||"").replace(/\s+/g," ").trim();if(!t||L.alias(t))return;var k=nk(t),e=m[k];if(!e){e=m[k]={t:t,r:0};o.push(e);}e.r++;});
-  try{var d=L.datos();((d&&d.nombres)||[]).forEach(function(x){if(x.alias)return;var t=String(x.nombre||"").replace(/\s+/g," ").trim(),k=nk(t);if(tot[k]&&tot[k]===(fx[k]||0))return;if(t&&!m[k]){m[k]={t:t,r:+x.reservas||0};o.push(m[k]);}});}catch(e){}
+  /* v1.8: solo cuentan los títulos de reservas aún sin fijar (una reserva nueva); los del catálogo sin reservas nuevas no avisan */
   o.sort(function(a,b){return b.r-a.r;});return o;}
 /* avisos de arriba: se vuelven a armar cuando se asigna un anuncio (los lápices) */
 function kpiAvisos(){
@@ -958,8 +962,21 @@ function kpiVacio(t,p,irA,txt){
   $k("kpiApp").hidden=true;var v=$k("vacio");v.hidden=false;
   v.innerHTML='<h2>'+t+'</h2><p>'+p+'</p>'+(irA?'<a class="go" href="'+irA+'">'+txt+'</a>':'');
   var s=$k("syncPill");s.className="sync off";$k("syncTxt").textContent="Sin datos";$k("syncMeta").textContent="";}
+/* v1.9: cuando llega un maestro nuevo se vuelve a cargar la pantalla en la misma pestaña y período (nunca con una hoja abierta) */
+var KPI_MOD=null;
+function kpiRecargar(){
+  var c=window.CBDatos&&CBDatos.leer();if(!c||c.mod===KPI_MOD)return;
+  if(typeof SH!=="undefined"&&SH.on){setTimeout(kpiRecargar,1000);return;}
+  try{if(typeof S!=="undefined")sessionStorage.setItem("cb_kpi_vista",JSON.stringify({tab:S.tab,per:S.per,mes:S.mes,desde:S.desde,hasta:S.hasta,col:S.col,y:window.scrollY}));}catch(e){}
+  location.reload();}
+function kpiVolver(){
+  try{var v=JSON.parse(sessionStorage.getItem("cb_kpi_vista")||"null");if(!v)return;sessionStorage.removeItem("cb_kpi_vista");
+    var y=v.y;delete v.y;Object.assign(S,v);S.open=null;render();window.scrollTo(0,y||0);}catch(e){}}
+window.addEventListener("cb:maestro",kpiRecargar);
+if(window.CBDatos)CBDatos.auto();
 function kpiArrancar(){
   var Mx=kpiLd("cimablanca_ing_maestro"),M=Mx&&(Mx.data||Mx);
+  KPI_MOD=Mx?Mx.mod:null;
   if(!(M&&M.reservas&&M.reservas.length)){kpiVacio("Todavía no hay reservas en este aparato","Abre Ingresos una vez con conexión: allí se leen las reservas y los extras que usa esta pantalla.","../ingresos/","Ir a Ingresos");return;}
   var LIMP=kpiLd("cb_hot_limp_v1");
   if(!(LIMP&&LIMP.b&&LIMP.b.length)){
@@ -969,6 +986,7 @@ function kpiArrancar(){
   var gB=kpiLd("cb_gastos_base_v1"),gO=kpiLd("cb_gastos_ops_v4")||[];
   var R=kpiArmar({M:M,canc:window.CBK?CBK.leer():null,cbk:window.CBK||null,limp:LIMP,alias:window.ListingsCB?function(t){return ListingsCB.alias(t);}:null,nombres:window.NombresCB?NombresCB.mapa():null,restaurados:window.NombresCB?NombresCB.restaurados():null,asignaciones:window.AsignacionesCB?AsignacionesCB.mapa():null,anuladas:window.AsignacionesCB?AsignacionesCB.anuladas():null,gBase:Array.isArray(gB)?gB:[],gOps:Array.isArray(gO)?gO:[]});
   if(!R.DATA.length){kpiVacio("Todavía no hay reservas en este aparato","Abre Ingresos una vez con conexión.","../ingresos/","Ir a Ingresos");return;}
+  $k("vacio").hidden=true;$k("kpiApp").hidden=false; /* v1.9: quita el aviso si se mostró mientras llegaba un dato */
   DATA=DATA_ALL=R.DATA;ADC=R.ADC;ADX=R.ADX;GXR=GXR_ALL=R.GXR;MINF=R.MINF;SIN_GAS=!(Array.isArray(gB)&&gB.length);
   var gen=kpiFechaHora(M.generado),gs=null;try{gs=kpiFechaHora(+localStorage.getItem("cb_gastos_lastsync_v1")||0);}catch(e){}
   ADIC_AL=gen?gen.iso:TODAY;GX_AL=gs?gs.iso:TODAY;
@@ -977,6 +995,7 @@ function kpiArrancar(){
   var s=$k("syncPill");s.className="sync "+(gen&&gen.edad<36*36e5?"ok":"stale");$k("syncTxt").textContent=gen?"Datos al "+gen.dia:"Sin fecha";$k("syncMeta").textContent=gen?gen.hora+" · "+DATA.length+" reservas":"";
   kpiAvisos();
   var sc=document.createElement("script");sc.text=$k("kpiMain").textContent;document.body.appendChild(sc);
+  kpiVolver();
   /* el costo de limpieza puede haber cambiado en Parámetros: se revisa en segundo plano y, si cambió, se recarga una sola vez */
   kpiPedirLimp(function(ch){if(ch)location.reload();});
 }

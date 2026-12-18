@@ -16,6 +16,8 @@
 <script src="../comparar_cb_v2.2_2026-11-25_1950.js"></script>
 <script src="../escalera_cb_v1.2_2026-12-08_1428.js"></script>
 <script src="../cancel_cb_v1_2026-11-26_1600.js"></script>
+<script src="../datos_cb_v1_2026-12-18_1824.js"></script>
+<!-- v19.13 (18 dic 2026): el maestro se lee con el lector único (datos_cb_v1). El envío del administrador a Sincronizar sigue igual al abrir, al tocar el estado y al volver la red. -->
 <!-- v19.12 (8 dic 2026): «Ingreso ganado» / «Ingreso por ganar» en todos los textos en dólares (antes «ya durmió» / «por dormir»); los CONTEOS de noches siguen diciendo «dormidas / por dormir». Hoy (Nueva navegación v1.3) lee dos datos nuevos que Ingresos guarda junto a las cifras de siempre (campo «x» de cb_res_ing_v1): el estado de cada noche del mes (dormida, reservada, sin vender, bloqueada) con las reglas de Hotelería, y el desglose del ingreso ganado (noches, cobro por cancelación, extras). NINGUNA cifra de Ingresos cambia. Vuelta atrás: poner v19.11 y escalera v1.1.
 <!-- v19.11 (26 nov 2026): «Una sola historia del dinero» (Paquete B) · «Cobro por cancelación». Lee Cancelaciones (cancel_cb_v1): en las reservas canceladas con cobro por política (tipos 1 y 2) solo cuentan como noches las que el huésped durmió; lo que Airbnb pagó por las noches libres pasa a «Cobro por cancelación» en el mes de llegada. El TOTAL de Ingresos no cambia; cambian noches, ocupación, neto por noche y el reparto entre meses (María: abril +$78,04, mayo −$78,04). Sin datos de Cancelaciones todo sigue como en v19.10 y la pantalla lo avisa. Vuelta atrás: poner v19.10 y quitar cancel_cb_v1. -->
 <!-- v19.10 (26 nov 2026): «Una sola historia del dinero» (Paquete A). «Generado»→«Ingresos» (netos), «Extras cobrados»→«Extras», «Total generado (neto)»→«= Ingresos». Escalera del dinero (escalera_cb_v1) bajo el número grande, línea «Base», fechas «1 ene – 26 nov 2026». NINGUNA cifra cambia. Vuelta atrás: poner v19.9 y quitar escalera_cb_v1. -->
@@ -1011,11 +1013,15 @@ $("tForm").addEventListener("submit",function(e){
 $("tReset").addEventListener("click",function(){lsSet(K_TOPE,String(TOPE_DEF));$("tForm").classList.remove("on");if(M)renderL();});
 
 /* ---------- Datos: el lector de Apps Script entrega el resumen (sin pantalla de Google) ---------- */
-function revisar(){
+var PROPIO=false;
+function revisar(forzar){
   setState("busy","Revisando datos…","");
   var cached=null;try{cached=JSON.parse(lsGet(K_CACHE)||"null");}catch(e){}
-  var mod=cached&&typeof cached.mod==="number"&&!copiaVieja(cached.data)?cached.mod:0;
-  return CB.llamar("maestro",{modificado:mod}).then(function(r){
+  PROPIO=true;
+  return CBDatos.traer({forzar:!!forzar,completo:!!(cached&&copiaVieja(cached.data))}).then(function(r){PROPIO=false;aplicarMaestro(r,false);},function(e){PROPIO=false;throw e;});
+}
+/* fondo = llegó solo (al volver a la app o desde otra pantalla): no manda a Sincronizar */
+function aplicarMaestro(r,fondo){
     var admin=CB.perfil&&CB.perfil.esAdmin;
     /* v19.8: la versión del proceso viaja DENTRO del maestro (Sincronizar v16). Solo si el maestro aún no la trae (publicado antes de este cambio)
        se usa la marca guardada en el aparato. Así un celular nuevo o con datos borrados no pide sincronizar por nada. */
@@ -1023,7 +1029,7 @@ function revisar(){
     var verOk=vm?vm===ING_VER:lsGet(K_VER)===ING_VER;
     var soloVer=!r.desactualizado&&admin&&!verOk;
     var stale=r.desactualizado||(admin&&!verOk);
-    if(stale&&admin){
+    if(stale&&admin&&!fondo&&window.name!=="cb-fondo"){
       var g=parseInt(ssGet(K_GUARD)||"0",10);
       if(!g||Date.now()-g>10*60*1000){
         ssSet(K_GUARD,String(Date.now()));
@@ -1033,8 +1039,7 @@ function revisar(){
         return;
       }
     } else if(!stale){ssDel(K_GUARD);}
-    if(!r.igual&&r.data){M=r.data;modTime=r.modificado;lsSet(K_CACHE,JSON.stringify({mod:r.modificado,data:r.data}));renderAll();}
-    else if(r.igual&&M){modTime=r.modificado;}
+    if(!M||r.mod!==modTime){M=r.data;modTime=r.mod;renderAll();}
     $("gate").hidden=true;$("main").hidden=false;
     if(stale){
       setState("stale","Desactualizado",fmtStamp(M.generado));
@@ -1043,16 +1048,16 @@ function revisar(){
       setState("ok","Al día",fmtStamp(M.generado));
       if(verBad)showNote("Algunas cifras no cuadran con el resumen. Abre «Cómo se verificó» al final.");
     }
-  });
 }
+window.addEventListener("cb:maestro",function(e){if(PROPIO||!CB.perfil||CB.bloqueado)return;var m=e.detail.motivo;aplicarMaestro(e.detail,m==="visible"||m==="otra");});
 function falloRevisar(e){
   if(M){setState("off","Sin conexión",fmtStamp(M.generado));showNote("No pude revisar los datos ("+(e.message||e)+"). Muestro los últimos guardados.");}
   else{$("gate").hidden=false;$("main").hidden=true;$("gateTxt").textContent=(e.message||"Revisa tu conexión")+". Vuelve a intentar.";setState("off","Sin datos","");}
 }
 function cancRef(){try{if(window.CBK)CBK.refrescar(function(ch){if(ch&&M){CK=null;CM_MEMO={};renderAll();}});}catch(e){}}
-function cargar(){var sin=!M;if(sin)CB.loader(true,"Cargando tus ingresos…");revisar().then(function(){if(sin)CB.loader(false);cancRef();}).catch(function(e){if(sin)CB.loader(false);falloRevisar(e);});}
-$("gateBtn").addEventListener("click",function(){setState("busy","Revisando datos…","");cargar();});
-$("syncPill").addEventListener("click",function(){ssDel(K_GUARD);cargar();});
+function cargar(forzar){var sin=!M;if(sin)CB.loader(true,"Cargando tus ingresos…");revisar(forzar).then(function(){if(sin)CB.loader(false);cancRef();}).catch(function(e){if(sin)CB.loader(false);falloRevisar(e);});}
+$("gateBtn").addEventListener("click",function(){setState("busy","Revisando datos…","");cargar(true);});
+$("syncPill").addEventListener("click",function(){ssDel(K_GUARD);cargar(true);});
 
 /* ---------- arranque ---------- */
 (function boot(){
@@ -1064,9 +1069,9 @@ $("syncPill").addEventListener("click",function(){ssDel(K_GUARD);cargar();});
     try{history.replaceState(null,"",location.pathname);}catch(e){}
   }
   if(!M){$("main").hidden=true;}
-  CB.ready.then(function(p){ if(p&&!CB.bloqueado)cargar(); else if(!p){CB.alEntrar=function(){cargar();};} });
+  CB.ready.then(function(p){ if(p&&!CB.bloqueado)cargar(!!q); else if(!p){CB.alEntrar=function(){cargar();};} });
 })();
-window.addEventListener("online",function(){if(CB.perfil&&!CB.bloqueado)cargar();});
+CBDatos.auto();
 })();
 </script>
 </body>

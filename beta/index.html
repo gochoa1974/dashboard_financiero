@@ -11,6 +11,8 @@
 <meta name="theme-color" content="#0a2233">
 <link rel="stylesheet" href="../estilos_cb_v1_2026-10-15_2125.css">
 <script src="../tema_cb_v1_2026-10-15_2125.js"></script>
+<script src="../datos_cb_v1_2026-12-18_1824.js"></script>
+<!-- Beta (18 dic 2026): el maestro se lee con el lector único (datos_cb_v1). «Hoy» se actualiza solo: si llega un maestro nuevo, recalcula las cifras sin sacarte de la pantalla. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -582,11 +584,12 @@ function pintarHoy(){
   main.querySelectorAll('[data-post]').forEach(function(x){x.addEventListener('click',function(){pendiente=x.getAttribute('data-post');});});
   if(cargando){var bb=$('hCargar')||$('hAct');if(bb){bb.disabled=true;bb.textContent='Cargando…';}}
 }
-function cargarCifras(){
+function cargarCifras(fondo){
   if(cargando)return;cargando=true;
   var t0=Date.now(),fr=[];
   ['../ingresos/','../gastos/'].forEach(function(u){
     var f=document.createElement('iframe');f.src=u;f.setAttribute('aria-hidden','true');f.tabIndex=-1;
+    if(fondo===true)f.name='cb-fondo';
     f.style.cssText='position:fixed;left:-9999px;top:0;width:420px;height:760px;border:0;visibility:hidden';
     document.body.appendChild(f);fr.push(f);
   });
@@ -597,6 +600,14 @@ function cargarCifras(){
   var b=$('hCargar')||$('hAct');if(b){b.disabled=true;b.textContent='Cargando…';}
 }
 
+/* maestro nuevo: si las cifras guardadas son anteriores, se recalculan en segundo plano (sin mandar a Sincronizar) */
+var intentado=0;
+function alDia(){
+  if(!cur||cur.sec!=='hoy')return;
+  var c=leerCaches(),g=CBDatos.recibido();
+  pintarHoy();
+  if(puede('ingresos')&&g&&g!==intentado&&c.ing&&c.ing.t<g&&!cargando){intentado=g;cargarCifras(true);}
+}
 /* ---------- Registrar ---------- */
 var lastFocus=null;
 function regOpts(){
@@ -627,6 +638,10 @@ function iniciar(){
   window.addEventListener('hashchange',go);
   if(!location.hash)history.replaceState(null,'','#hoy');
   go();
+  if(window.CBDatos&&(puede('ingresos')||puede('dashboard')||puede('directas')||puede('adicionales'))){
+    window.addEventListener('cb:maestro',alDia);window.addEventListener('hashchange',alDia);
+    CBDatos.auto();alDia();
+  }
 }
 if(window.CB&&CB.ready){CB.ready.then(function(){if(!CB.bloqueado)iniciar();});}
 else{CB={perfil:{nombre:'',rolEtiqueta:'',modulos:[]},puede:function(){return true;}};iniciar();}

@@ -12,6 +12,8 @@
 <meta name="theme-color" content="#0a2233">
 <link rel="stylesheet" href="../estilos_cb_v1_2026-10-15_2125.css">
 <script src="../tema_cb_v1_2026-10-15_2125.js"></script>
+<script src="../datos_cb_v1_2026-12-18_1824.js"></script>
+<!-- v8 (18 dic 2026): el maestro se lee con el lector único (datos_cb_v1). «Datos de Airbnb al» muestra la fecha más nueva. -->
 <!-- v7 (17 oct 2026): rediseño por rubros (Operación, Inversión, Calificación): menú lateral en iPad/laptop, lista y detalle en celular, filas con hoja inferior de edición, tabla de calificación. Misma lógica y mismo script v4. -->
 <!-- v6 (17 oct 2026): grupo «Calificación de indicadores» (requiere script v4). -->
 <!-- v5 (17 oct 2026): grupo «Inversión» (parámetros sin excepciones, unidad MES con selector de mes). Requiere el script de Parámetros v3. -->
@@ -413,10 +415,12 @@ function pintarAirbnb() {
   const el = $('airbnbInfo'); if (!el) return;
   let d = null;
   try { const i = JSON.parse(localStorage.getItem('cimablanca_sync_info') || 'null'); if (i && i.t) d = new Date(i.t); } catch (e) {}
-  if (!d || isNaN(d)) { try { const c = JSON.parse(localStorage.getItem('cimablanca_ing_maestro') || 'null'); if (c && c.mod) d = new Date(c.mod); } catch (e) {} }
+  try { const c = JSON.parse(localStorage.getItem('cimablanca_ing_maestro') || 'null'); if (c && c.mod) { const m = new Date(c.mod); if (!d || isNaN(d) || m > d) d = m; } } catch (e) {}
   el.textContent = d && !isNaN(d) ? 'Datos de Airbnb al ' + fechaHora(d) : 'Datos de Airbnb: abre Ingresos para ver la fecha';
 }
 function aplicar(j) { DATA = j; render(); }
+window.addEventListener('cb:maestro', pintarAirbnb);
+CBDatos.auto();
 
 async function conectar(clave) {
   $('gateMsg').className = 'msg'; $('gateMsg').textContent = 'Conectando...';

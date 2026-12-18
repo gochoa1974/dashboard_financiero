@@ -29,6 +29,8 @@
 <!-- v4.9b (25 nov 2026 18:45): usa comparar_cb_v2.1 (los estilos de «Comparación» se cargan siempre; en pantalla ancha el gráfico se dibuja a su ancho real y la tabla queda junto a «Lo que se ve»). Nada se elimina. -->
 <script src="../glosario_cb_v1_13_2026-12-09_1018.js"></script>
 <script src="../cancel_cb_v1_2026-11-26_1600.js"></script>
+<script src="../datos_cb_v1_2026-12-18_1824.js"></script>
+<!-- v4.13 (18 dic 2026): el maestro se lee con el lector único (datos_cb_v1). -->
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
 <!-- v4.9 (25 nov 2026): pantalla ancha (desde 1100 px; 2 niveles: 1100 y 1500): ocupación en franja, 6 indicadores en una fila desde 1500 px, gráfico y «Las tres miradas» lado a lado; ancho hasta 1680 px. Celular e iPad sin cambios. -->
@@ -352,10 +354,10 @@ function pc(n,d){return n==null||!isFinite(n)?null:num(n,d==null?1:d)+"%";}
 function nz(s){return s==null?"Sin datos":s;}
 
 /* ===== datos: reservas del maestro de Ingresos + cancelaciones ===== */
-var GEN=null,NAIR=0,NLP=0,NFR=0,INC=false,RES=[],ADI=[],CANC=null,D={},FIRST=CM,MINF=null,EXTN=0,BLQ=0,HASLP=false,HASFR=false;
+var HMOD=null,GEN=null,NAIR=0,NLP=0,NFR=0,INC=false,RES=[],ADI=[],CANC=null,D={},FIRST=CM,MINF=null,EXTN=0,BLQ=0,HASLP=false,HASFR=false;
 var CK={ok:false,by:{},n:0,malos:[]};
 function leerMaestro(){
-  var c=ld("cimablanca_ing_maestro");var M=c&&(c.data||c);
+  var c=ld("cimablanca_ing_maestro");var M=c&&(c.data||c);HMOD=c?c.mod:null;
   RES=(M&&M.reservas)||[];try{CK=window.CBK?CBK.mapa(RES):{ok:false,by:{},n:0,malos:[]};}catch(e){CK={ok:false,by:{},n:0,malos:[]};}GEN=(M&&M.generado)||null;
   NAIR=RES.filter(function(r){return r.origen==="Airbnb";}).length;NLP=RES.filter(function(r){return r.origen==="Airbnb"&&r.tarifa_limpieza!=null;}).length;NFR=RES.filter(function(r){return !!r.fecha_reserva;}).length;INC=NAIR>0&&NLP<NAIR;
   ADI=(M&&M.ingresos_adicionales)||[];
@@ -795,15 +797,17 @@ function avisoR(){var av=$("aviso");
 function verificar(forzar){
   if(!window.CB||!CB.activo)return Promise.resolve();
   VER.busy=true;stamp();avisoR();
-  var c=ld("cimablanca_ing_maestro"),mod=(!forzar&&c&&typeof c.mod==="number")?c.mod:0;
-  return CB.llamar("maestro",{modificado:mod}).then(function(r){
+  return CBDatos.traer({forzar:!!forzar,completo:!!forzar}).then(function(r){
     if(forzar)VER.forz=true;
-    if(!r.igual&&r.data){try{localStorage.setItem("cimablanca_ing_maestro",JSON.stringify({mod:r.modificado,data:r.data}));}catch(e){}
-      VER.sfx=r.desactualizado?" · hay archivos nuevos sin procesar":" · al día";VER.busy=false;mostrar(true);return;}
-    VER.sfx=r.desactualizado?" · hay archivos nuevos sin procesar":" · al día";
+    aplicarMaestro(r);
   }).catch(function(){VER.sfx=" · sin verificar";if(!RES.length){$("diag").textContent="No se pudieron cargar los datos. Revisa tu conexión y recarga.";}
   }).then(function(){VER.busy=false;stamp();avisoR();});
 }
+function aplicarMaestro(r){
+  VER.sfx=r.desactualizado?" · hay archivos nuevos sin procesar":" · al día";
+  if(r.mod!==HMOD){VER.busy=false;mostrar(true);}
+}
+window.addEventListener("cb:maestro",function(e){aplicarMaestro(e.detail);stamp();avisoR();});
 /* ===== carga ===== */
 function rangoMes(a,b){var ya=a.slice(-4),yb=b.slice(-4);return ya===yb?a.slice(0,-5)+" a "+b.slice(0,-5)+" de "+yb:a.replace(" "," de ")+" a "+b.replace(" "," de ");}
 function genTxt(){if(!GEN)return "Fecha de los datos desconocida";var t=Date.parse(GEN);if(!isFinite(t))return "Fecha de los datos desconocida";var d=new Date(t-5*3600000);return "Datos del "+d.getUTCDate()+" "+MN[d.getUTCMonth()].slice(0,3)+" · "+String(d.getUTCHours()).padStart(2,"0")+":"+String(d.getUTCMinutes()).padStart(2,"0");}
@@ -821,7 +825,7 @@ function cancRef(){try{if(window.CBK)CBK.refrescar(function(ch){if(ch&&RES.lengt
 function arrancar(){cancRef();cargarLimp();var auto=false;try{if(INC&&!sessionStorage.getItem("cb_hot_fix")){sessionStorage.setItem("cb_hot_fix","1");auto=true;}}catch(e){}verificar(auto);}
 document.addEventListener("click",function(e){if(e.target.closest("#actB"))verificar(true);});
 if(window.CB&&CB.ready)CB.ready.then(function(p){if(p&&!CB.bloqueado)arrancar();else if(!p){CB.alEntrar=arrancar;}});else arrancar();
-window.addEventListener("online",function(){if(window.CB&&CB.perfil&&!CB.bloqueado)verificar(false);});
+CBDatos.auto();
 </script>
 </body>
 </html>
