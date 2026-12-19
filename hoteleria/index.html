@@ -27,9 +27,11 @@
 <!-- v4.9d (25 nov 2026 20:48): barra de período unificada con Ingresos, Gastos y Resultados (hoja compartida barra_cb_v1): encabezado «Panel de hotelería» con el mismo estado (Al día / Desactualizado / Sin verificar), filtros y mes en una sola barra, la franja «Base» debajo. Se quita el título grande. Solo estilo y orden: no cambia ninguna cuenta ni filtro. Vuelta atrás: poner v4.9c. -->
 <!-- v4.9c (25 nov 2026 19:50): «Comparación» usa comparar_cb_v2.2 con el diseño nuevo (valores nunca girados, mes elegido en el encabezado, tarjeta al pasar el cursor, línea de promedio). Los gráficos propios de esta pantalla no cambian en esta fase. Nada se elimina. -->
 <!-- v4.9b (25 nov 2026 18:45): usa comparar_cb_v2.1 (los estilos de «Comparación» se cargan siempre; en pantalla ancha el gráfico se dibuja a su ancho real y la tabla queda junto a «Lo que se ve»). Nada se elimina. -->
-<script src="../glosario_cb_v1_13_2026-12-09_1018.js"></script>
+<script src="../glosario_cb_v1_14_2026-12-18.js"></script>
 <script src="../cancel_cb_v1_2026-11-26_1600.js"></script>
 <script src="../datos_cb_v1_2026-12-18_1824.js"></script>
+<!-- v4.15 (18 dic 2026): las «Noche extra» entran solo en el ADR ajustado (y su ocupación); ADR PriceLabs y AirDNA vuelven a calcularse como antes. -->
+<!-- v4.14 (18 dic 2026): cuentan como noche adicional las «extensiones» y también las «Noche extra» / «Noche adicional» de Ingresos adicionales. Suman noche e ingreso; cambian ocupación y ADR de esos meses. -->
 <!-- v4.13 (18 dic 2026): el maestro se lee con el lector único (datos_cb_v1). -->
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -356,12 +358,13 @@ function nz(s){return s==null?"Sin datos":s;}
 /* ===== datos: reservas del maestro de Ingresos + cancelaciones ===== */
 var HMOD=null,GEN=null,NAIR=0,NLP=0,NFR=0,INC=false,RES=[],ADI=[],CANC=null,D={},FIRST=CM,MINF=null,EXTN=0,BLQ=0,HASLP=false,HASFR=false;
 var CK={ok:false,by:{},n:0,malos:[]};
+function esNocheExtra(a){return /xtensi|noches? (extra|adicional)/i.test((a.concepto||"")+" "+(a.item||""));}
 function leerMaestro(){
   var c=ld("cimablanca_ing_maestro");var M=c&&(c.data||c);HMOD=c?c.mod:null;
   RES=(M&&M.reservas)||[];try{CK=window.CBK?CBK.mapa(RES):{ok:false,by:{},n:0,malos:[]};}catch(e){CK={ok:false,by:{},n:0,malos:[]};}GEN=(M&&M.generado)||null;
   NAIR=RES.filter(function(r){return r.origen==="Airbnb";}).length;NLP=RES.filter(function(r){return r.origen==="Airbnb"&&r.tarifa_limpieza!=null;}).length;NFR=RES.filter(function(r){return !!r.fecha_reserva;}).length;INC=NAIR>0&&NLP<NAIR;
   ADI=(M&&M.ingresos_adicionales)||[];
-  EXTN=ADI.filter(function(x){return /xtensi/i.test((x.concepto||"")+(x.item||""));}).length;
+  EXTN=ADI.filter(function(x){return esNocheExtra(x);}).length;
   HASLP=RES.some(function(r){return r.tarifa_limpieza!=null;});HASFR=RES.some(function(r){return !!r.fecha_reserva;});
   var cd=ld("cimablanca_canc_data");CANC=cd&&Array.isArray(cd.cancelaciones)?cd.cancelaciones:null;
 }
@@ -370,7 +373,7 @@ function build(){
   RES.forEach(function(r){if(r.fecha_inicio&&(!MINF||r.fecha_inicio<MINF))MINF=r.fecha_inicio;});
   FIRST=MINF.slice(0,7);
   var m=FIRST;
-  while(m<=CM){D[m]={blq:0,hn:0,xt:0,vend:0,disp:0,neto:0,bru:0,bl:0,aj:0,air:0,cb:0,cbr:0,res:0,nch:0,ls:0,ln:0,rl:0,canc:null,nl:[],parcial:m===CM,primero:m===FIRST};
+  while(m<=CM){D[m]={blq:0,hn:0,xt:0,xv:0,vend:0,disp:0,neto:0,bru:0,bl:0,aj:0,air:0,cb:0,cbr:0,res:0,nch:0,ls:0,ln:0,rl:0,canc:null,nl:[],parcial:m===CM,primero:m===FIRST};
     var a=m===FIRST?MINF:m+"-01",b=m===CM?addD(HOY,-1):m+"-"+String(dim(m)).padStart(2,"0");
     D[m].disp=b>=a?diff(a,b)+1:0;D[m]._a=a;D[m]._b=b;m=sm(m,1);}
   var seen={},blk={};BLQ=0;AJOK=!!(LIMP&&LIMP.b&&LIMP.b.length);
@@ -386,12 +389,13 @@ function build(){
     /* lo pagado por las noches libres = Cobro por cancelación: va al Hospedaje neto de su mes de llegada (como en Ingresos), no a noches, ocupación ni ADR */
     if(kx){var cd0=r.fecha_inicio,xc0=D[cd0.slice(0,7)];if(xc0&&cd0>=xc0._a&&cd0<=xc0._b){var cb0=(+r.monto||0)*kx.nl/ns;xc0.hn+=cb0;xc0.cb+=cb0;xc0.cbr++;var yc=DY[cd0]||(DY[cd0]={v:0,x:0,n:0,b:0,bl:0});yc.h=(yc.h||0)+cb0;yc.cb=(yc.cb||0)+cb0;yc.cbr=(yc.cbr||0)+1;}}});
   /* extensiones de estadía: noches extra pagadas aparte (Adicionales), con su check-in y noches */
-  ADI.forEach(function(a){if(!/xtensi/i.test((a.concepto||"")+(a.item||""))||!a.checkin||!(+a.noches>0))return;
+  ADI.forEach(function(a){if(!esNocheExtra(a)||!a.checkin||!(+a.noches>0))return;
     if(a.medio_cobro==="SIN PAGO"){/* cortesía = noche bloqueada: sale de disponibles y vendidas, sin ingreso */
       for(var j=0;j<+a.noches;j++){var dc=addD(a.checkin,j),xc=D[dc.slice(0,7)];if(!xc||dc>xc._b||dc<xc._a||seen[dc]||blk[dc])continue;blk[dc]=1;xc.disp--;xc.blq++;BLQ++;(DY[dc]||(DY[dc]={v:0,x:0,n:0,b:0,bl:0})).x=1;}return;}
-    var monto=+a.monto||0,n=+a.noches,ck=a.checkin.slice(0,7);
+    /* «Noche extra» (vendida por fuera o por resoluciones): solo entra en el ADR ajustado; PriceLabs y AirDNA se calculan sin ella */
+    var monto=+a.monto||0,n=+a.noches,ck=a.checkin.slice(0,7),solo=!/xtensi/i.test((a.concepto||"")+(a.item||"")),mp=solo?0:monto;
     if(D[ck]){D[ck].nch+=n;}
-    for(var i=0;i<n;i++){var d=addD(a.checkin,i),k=d.slice(0,7),x=D[k];if(!x||d>x._b||d<x._a)continue;x.neto+=monto/n;x.xt+=monto/n;x.bru+=monto/n;x.bl+=monto/n;x.aj+=monto/n;x.air+=monto/n;var y=DY[d]||(DY[d]={v:0,x:0,n:0,b:0,bl:0});y.e=(y.e||0)+monto/n;y.n+=monto/n;y.b+=monto/n;y.bl+=monto/n;y.aj=(y.aj||0)+monto/n;y.air=(y.air||0)+monto/n;if(!seen[d]){seen[d]=1;x.vend++;y.v=1;}}});
+    for(var i=0;i<n;i++){var d=addD(a.checkin,i),k=d.slice(0,7),x=D[k];if(!x||d>x._b||d<x._a)continue;x.neto+=monto/n;x.xt+=monto/n;x.bru+=mp/n;x.bl+=mp/n;x.aj+=monto/n;x.air+=mp/n;var y=DY[d]||(DY[d]={v:0,x:0,n:0,b:0,bl:0});y.e=(y.e||0)+monto/n;y.n+=monto/n;y.b+=mp/n;y.bl+=mp/n;y.aj=(y.aj||0)+monto/n;y.air=(y.air||0)+mp/n;if(!seen[d]){seen[d]=1;x.vend++;y.v=1;if(solo){x.xv++;y.xv=1;}}}});
   if(CANC){Object.keys(D).forEach(function(k){D[k].canc=0;});
     CANC.forEach(function(c){var k=String(c.checkin||"").slice(0,7);if(D[k])D[k].canc++;});}
 }
@@ -435,13 +439,14 @@ function fd(d){return (+d.slice(8))+" "+MN[+d.slice(5,7)-1].slice(0,3);}
 function rstats(inR,basis){var nl=[],ld=[],nc=0;
   RES.forEach(function(r){var ns=+r.noches||0;if(!ns||!r.fecha_inicio)return;var d=basis==="booked"?r.fecha_reserva:r.fecha_inicio;if(!d||!inR(d))return;
     nl.push(ns);nc+=ns;if(r.fecha_reserva)ld.push(Math.max(diff(r.fecha_reserva,r.fecha_inicio),0));});
-  if(basis!=="booked")ADI.forEach(function(a){if(!/xtensi/i.test((a.concepto||"")+(a.item||""))||a.medio_cobro==="SIN PAGO"||!a.checkin||!(+a.noches>0))return;if(inR(a.checkin))nc+=+a.noches;});
+  if(basis!=="booked")ADI.forEach(function(a){if(!esNocheExtra(a)||(BASE!=="aj"&&BASE!=="mi"&&!/xtensi/i.test((a.concepto||"")+(a.item||"")))||a.medio_cobro==="SIN PAGO"||!a.checkin||!(+a.noches>0))return;if(inR(a.checkin))nc+=+a.noches;});
   return {rs:nl.length,nl:nl,nc:nc,ld:ld};}
 function fin(v,dp,nt,br,bl,st,cc,rsC,hx){hx=hx||{h:null,e:0,c:0,cr:0};
   var AJ=AJOK&&hx.aj!=null?hx.aj:null,AIR=hx.air!=null?hx.air:null;
   var pk=BASE==="mi"?nt:BASE==="pl"?br:BASE==="ab"?bl:BASE==="adna"?AIR:AJ,rs=st.rs,ls=0;st.ld.forEach(function(x){ls+=x;});
   var lead=st.ld.length?ls/st.ld.length:null,lm=medOf(st.ld);
-  return {blq:hx.blq||0,ing:pk,hosp:hx.h,ext:hx.e,cob:hx.c||0,cobr:hx.cr||0,v:v,dp:dp,nt:nt,rs:rs,occ:dp>0?v/dp*100:null,adr:v>0&&pk!=null?pk/v:null,adra:v>0&&AJ!=null?AJ/v:null,adrd:v>0&&AIR!=null?AIR/v:null,ajv:AJ,reva:dp>0&&AJ!=null?AJ/dp:null,adrn:v>0?nt/v:null,adrb:v>0?br/v:null,adrl:v>0?bl/v:null,rev:dp>0&&pk!=null?pk/dp:null,revn:dp>0?nt/dp:null,
+  var vt=v,vp=v-(hx.xv||0);v=BASE==="aj"||BASE==="mi"?vt:vp;   /* noches de la mirada elegida */
+  return {blq:hx.blq||0,ing:pk,xv:hx.xv||0,hosp:hx.h,ext:hx.e,cob:hx.c||0,cobr:hx.cr||0,v:v,dp:dp,nt:nt,rs:rs,occ:dp>0?v/dp*100:null,adr:v>0&&pk!=null?pk/v:null,adra:vt>0&&AJ!=null?AJ/vt:null,adrd:vp>0&&AIR!=null?AIR/vp:null,ajv:AJ,reva:dp>0&&AJ!=null?AJ/dp:null,adrn:vt>0?nt/vt:null,adrb:vp>0?br/vp:null,adrl:vp>0?bl/vp:null,rev:dp>0&&pk!=null?pk/dp:null,revn:dp>0?nt/dp:null,
     alos:rs>0?st.nc/rs:null,med:medOf(st.nl),lead:lead,leadMed:lm,leadSel:BASE==="pl"?lm:lead,ln:st.ld.length,canc:cc,tasa:cc!=null&&(rsC+cc)>0?cc/(rsC+cc)*100:null};}
 function agg(ms){
   var set={};ms.forEach(function(m){set[m]=1;});
@@ -449,18 +454,18 @@ function agg(ms){
   var v=sum(ms,function(m){return D[m].vend;}),dp=sum(ms,function(m){return D[m].disp;}),nt=sum(ms,function(m){return D[m].neto;}),br=sum(ms,function(m){return D[m].bru;}),bl=sum(ms,function(m){return D[m].bl;});
   var st=rstats(inR,bas()),stC=bas()==="booked"?rstats(inR,"checkin"):st;
   var cc=CANC&&ms.length&&ms.every(function(m){return D[m].canc!=null;})?sum(ms,function(m){return D[m].canc;}):null;
-  return fin(v,dp,nt,br,bl,st,cc,stC.rs,{h:sum(ms,function(m){return D[m].hn;}),e:sum(ms,function(m){return D[m].xt;}),c:sum(ms,function(m){return D[m].cb;}),cr:sum(ms,function(m){return D[m].cbr;}),aj:sum(ms,function(m){return D[m].aj;}),air:sum(ms,function(m){return D[m].air;}),blq:sum(ms,function(m){return D[m].blq;})});
+  return fin(v,dp,nt,br,bl,st,cc,stC.rs,{h:sum(ms,function(m){return D[m].hn;}),e:sum(ms,function(m){return D[m].xt;}),c:sum(ms,function(m){return D[m].cb;}),cr:sum(ms,function(m){return D[m].cbr;}),aj:sum(ms,function(m){return D[m].aj;}),air:sum(ms,function(m){return D[m].air;}),blq:sum(ms,function(m){return D[m].blq;}),xv:sum(ms,function(m){return D[m].xv;})});
 }
 /* ventana móvil de fechas (7, 30, 365 días), siempre hasta ayer */
 function winOf(){var n=WIN[per],b=addD(HOY,-1);return {n:n,a:addD(b,-(n-1)),b:b};}
 function prevWinOf(){var w=winOf(),b=addD(w.a,-1);return {n:w.n,a:addD(b,-(w.n-1)),b:b};}
 function aggW(a,b){
-  var a0=a<MINF?MINF:a,bq=0,v=0,dp=0,nt=0,br=0,bl=0,hh=0,ee=0,cc0=0,cr0=0,aj0=0,air0=0;
-  for(var d=a0;d<=b;d=addD(d,1)){var y=DY[d];if(!(y&&y.x))dp++;else bq++;if(y){v+=y.v;nt+=y.n;br+=y.b;bl+=y.bl;aj0+=y.aj||0;air0+=y.air||0;hh+=y.h||0;ee+=y.e||0;cc0+=y.cb||0;cr0+=y.cbr||0;}}
+  var a0=a<MINF?MINF:a,bq=0,v=0,dp=0,nt=0,br=0,bl=0,hh=0,ee=0,cc0=0,cr0=0,aj0=0,air0=0,xv0=0;
+  for(var d=a0;d<=b;d=addD(d,1)){var y=DY[d];if(!(y&&y.x))dp++;else bq++;if(y){v+=y.v;nt+=y.n;br+=y.b;bl+=y.bl;aj0+=y.aj||0;air0+=y.air||0;hh+=y.h||0;ee+=y.e||0;cc0+=y.cb||0;cr0+=y.cbr||0;xv0+=y.xv||0;}}
   function inR(d){return d>=a&&d<=b;}
   var st=rstats(inR,bas()),stC=bas()==="booked"?rstats(inR,"checkin"):st;
   var cc=CANC?CANC.filter(function(c){var k=String(c.checkin||"").slice(0,10);return k>=a&&k<=b;}).length:null;
-  return fin(v,dp,nt,br,bl,st,cc,stC.rs,{h:hh,e:ee,c:cc0,cr:cr0,aj:aj0,air:air0,blq:bq});
+  return fin(v,dp,nt,br,bl,st,cc,stC.rs,{h:hh,e:ee,c:cc0,cr:cr0,aj:aj0,air:air0,blq:bq,xv:xv0});
 }
 
 /* ===== filtros (mismas reglas que Ingresos, Gastos y Resultados) ===== */
@@ -571,7 +576,7 @@ function render(){
     tarjeta("Ingresos",f2(a.ing),ING+" · noches vendidas × ADR",{cls:" bc",k:"ingresos",tg:TG,dl:ya?dY(a.ing,ya.ing,{k:"usd"}):""})+
     tarjeta("ADR · tarifa por noche",f2(a.adr),adrNote,{cls:" bc",k:"adr",tg:TG,dl:(pa?dlt(a.adr,pa.adr):"")+(ya?dY(a.adr,ya.adr,{k:"usd"}):"")})+
     tarjeta("RevPAR",f2(a.rev),revNote,{cls:" bc",k:"revpar",tg:TG,dl:(pa?dlt(a.rev,pa.rev):"")+(ya?dY(a.rev,ya.rev,{k:"usd"}):"")})+
-    tarjeta("Noches vendidas",a.dp?String(a.v):null,"de "+a.dp+" disponibles",{k:"noche_vend",dl:ya&&a.dp?dY(a.v,ya.dp?ya.v:null,{k:"n"}):""})+
+    tarjeta("Noches vendidas",a.dp?String(a.v):null,"de "+a.dp+" disponibles"+(a.xv?" · "+(BASE==="aj"||BASE==="mi"?"incluye ":"sin contar ")+a.xv+(a.xv===1?" noche extra":" noches extra"):""),{k:"noche_vend",dl:ya&&a.dp?dY(a.v,ya.dp?ya.v:null,{k:"n"}):""})+
     tarjeta("Reservas",a.dp?String(a.rs):null,pl?"Reservas hechas en el período":"Con check-in en el período",{k:"reservas",dl:ya&&a.dp?dY(a.rs,ya.dp?ya.rs:null,{k:"n"}):""})+
     tarjeta("Duración de estadía",a.med==null?null:num(a.med,a.med%1?1:0)+(a.med===1?" noche":" noches"),a.med==null?"":(pl?"Mediana de las reservas hechas en el período · ":"Mediana · promedio "+num(a.alos,2)+" · ")+a.rs+(a.rs===1?" reserva":" reservas"),{k:"duracion",dl:ya?dY(a.med,ya.med,{k:"n",dc:1,neu:1,np:1}):""})+
     tarjeta("Ventana de reserva",a.leadSel==null?null:num(a.leadSel,0)+(Math.round(a.leadSel)===1?" día":" días"),a.leadSel==null?(a.rs?"Falta la fecha de reserva: actualiza con Sincronizar":"Días entre reservar y llegar"):(pl?"Mediana de días entre reservar y llegar · reservas hechas en el período · ":"Promedio de días entre reservar y llegar · ")+a.ln+" de "+a.rs+(a.rs===1?" reserva":" reservas"),{k:"ventana",dl:ya?dY(a.leadSel,ya.leadSel,{k:"n",dc:0,neu:1,np:1}):""})+
@@ -602,7 +607,7 @@ function render(){
    ["bloqueadas","Noches bloqueadas","Noches de cortesía (sin pago) del período","Salen de disponibles y de vendidas"],
    ["vs_anio","Contra el mismo período del año pasado","Cada tarjeta se compara con los mismos días de un año antes; el % es sobre la cifra del año pasado","Si el año pasado aún no tenías reservas en esas fechas, no se muestra"]];
   $("how").innerHTML=IT.map(function(i){return '<div class="it"><b>'+i[1]+'</b><div class="fx">'+i[2]+'</div>'+(i[3]?'<div class="ex">'+i[3]+'</div>':'')+'</div>';}).join("")
-   +'<div class="rg"><div class="rt">Reglas</div><ul><li><b>Por qué no coincide con PriceLabs:</b> Cima Blanca es un solo departamento con un solo calendario publicado en 3 anuncios. PriceLabs cuenta cada anuncio como un departamento aparte, así que su ocupación y su RevPAR salen cerca de la tercera parte. Aquí la ocupación es la del departamento (una noche solo se vende una vez). El ADR sí es comparable.</li><li>Disponible = cada día hasta ayer, menos las noches bloqueadas o de cortesía.</li><li>Datos de este aparato: maestro generado '+(GEN?genTxt().replace("Datos del ",""):"sin fecha")+' · '+RES.length+' reservas · '+NLP+' de '+NAIR+' de Airbnb con limpieza · '+NFR+' con fecha de reserva.</li><li>PriceLabs y AirDNA son marcas de sus respectivos dueños; Cima Blanca no está afiliada a ellas. Las bases replican sus metodologías públicas solo para comparar.</li><li>Una noche de cortesía (regalada, sin pago) se trata como bloqueada: no cuenta como vendida ni como disponible, y no tiene ingreso.'+(BLQ?' En este rango hay '+BLQ+'.':'')+'</li><li>La noche de salida no cuenta.</li>'+(CK.n?'<li>Una reserva cancelada con cobro por política solo cuenta las noches que el huésped durmió. Lo que Airbnb pagó por las noches libres es «Cobro por cancelación»: va a Ingresos, no a la ocupación ni al ADR ('+CK.n+(CK.n===1?' reserva':' reservas')+' con ese ajuste).</li>':'')+(CK.ok?'':'<li>'+(window.CBK?CBK.sinDatos:'Sin datos de Cancelaciones.')+'</li>')+(CK.malos&&CK.malos.length?'<li>'+(function(X){return 'Cancelaciones tiene '+X.malos.length+(X.malos.length===1?' caso':' casos')+' que no coincide'+(X.malos.length===1?'':'n')+' con su reserva (noches distintas): no se ajust'+(X.malos.length===1?'ó':'aron')+' ('+X.malos.map(function(c){return String(c).replace(/[<>&]/g,"");}).join(', ')+').';})(CK)+'</li>':'')+baseRules()+'<li>Comisión de Airbnb: 3% en reservas hechas hasta el 11 abr 2026 y 15,5% desde el 18 abr; por eso el ADR neto no es comparable entre ambas etapas.</li>'+(EXTN?'<li>Las extensiones de estadía pagadas suman sus noches y su ingreso.</li>':'')+'</ul></div>'
+   +'<div class="rg"><div class="rt">Reglas</div><ul><li><b>Por qué no coincide con PriceLabs:</b> Cima Blanca es un solo departamento con un solo calendario publicado en 3 anuncios. PriceLabs cuenta cada anuncio como un departamento aparte, así que su ocupación y su RevPAR salen cerca de la tercera parte. Aquí la ocupación es la del departamento (una noche solo se vende una vez). El ADR sí es comparable.</li><li>Disponible = cada día hasta ayer, menos las noches bloqueadas o de cortesía.</li><li>Datos de este aparato: maestro generado '+(GEN?genTxt().replace("Datos del ",""):"sin fecha")+' · '+RES.length+' reservas · '+NLP+' de '+NAIR+' de Airbnb con limpieza · '+NFR+' con fecha de reserva.</li><li>PriceLabs y AirDNA son marcas de sus respectivos dueños; Cima Blanca no está afiliada a ellas. Las bases replican sus metodologías públicas solo para comparar.</li><li>Una noche de cortesía (regalada, sin pago) se trata como bloqueada: no cuenta como vendida ni como disponible, y no tiene ingreso.'+(BLQ?' En este rango hay '+BLQ+'.':'')+'</li><li>La noche de salida no cuenta.</li>'+(CK.n?'<li>Una reserva cancelada con cobro por política solo cuenta las noches que el huésped durmió. Lo que Airbnb pagó por las noches libres es «Cobro por cancelación»: va a Ingresos, no a la ocupación ni al ADR ('+CK.n+(CK.n===1?' reserva':' reservas')+' con ese ajuste).</li>':'')+(CK.ok?'':'<li>'+(window.CBK?CBK.sinDatos:'Sin datos de Cancelaciones.')+'</li>')+(CK.malos&&CK.malos.length?'<li>'+(function(X){return 'Cancelaciones tiene '+X.malos.length+(X.malos.length===1?' caso':' casos')+' que no coincide'+(X.malos.length===1?'':'n')+' con su reserva (noches distintas): no se ajust'+(X.malos.length===1?'ó':'aron')+' ('+X.malos.map(function(c){return String(c).replace(/[<>&]/g,"");}).join(', ')+').';})(CK)+'</li>':'')+baseRules()+'<li>Comisión de Airbnb: 3% en reservas hechas hasta el 11 abr 2026 y 15,5% desde el 18 abr; por eso el ADR neto no es comparable entre ambas etapas.</li>'+(EXTN?'<li>Las noches extra y extensiones pagadas suman sus noches y su ingreso.</li>':'')+'</ul></div>'
    +'<a class="lk" href="../glosario/">Ver el glosario completo →</a>';
 }
 /* ===== «Las tres miradas»: el mismo período calculado con las tres bases ===== */
@@ -648,8 +653,8 @@ function tres(){
   function row(k,l,cells,cls){return '<tr'+(cls?' class="'+cls+'"':'')+'><th scope="row" class="rh">'+GLO.inline(k,l)+'</th>'+cells+'</tr>';}
   function td(b,v,sub,sc){return '<td class="'+(BASE===b?'on':'')+'" style="--c:'+C[b]+'">'+nz(v)+(sub&&v!=null?'<small'+(sc?' class="'+sc+'"':'')+'>'+sub+'</small>':'')+'</td>';}
   function three(fn){return ks.map(function(b){var z=fn(o[b],b);return td(b,z[0],z[1]);}).join("");}
-  var m=o.aj,occ=m.occ==null?'Sin datos':pc(m.occ)+' · '+m.v+' de '+m.dp+' noches<small>igual en las tres</small>';
-  var h=row("ocupacion","Ocupación",'<td colspan="3" class="occ">'+occ+'</td>');
+  var m=o.aj,igual=o.pl.v===m.v,occT=function(x){return x.occ==null?'Sin datos':pc(x.occ)+' · '+x.v+' de '+x.dp+' noches';};
+  var h=row("ocupacion","Ocupación",igual?'<td colspan="3" class="occ">'+occT(m)+'<small>igual en las tres</small></td>':ks.map(function(b){return td(b,occT(o[b]),b==="aj"?"con noches extra":"sin noches extra");}).join(""));
   var ref=o.pl.adr;
   h+=row("adr","ADR",ks.map(function(b){var v=o[b].adr,sub="",sc="";
     if(b==="pl"){sub="Referencia";}

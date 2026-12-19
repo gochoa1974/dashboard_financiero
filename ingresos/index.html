@@ -17,6 +17,7 @@
 <script src="../escalera_cb_v1.2_2026-12-08_1428.js"></script>
 <script src="../cancel_cb_v1_2026-11-26_1600.js"></script>
 <script src="../datos_cb_v1_2026-12-18_1824.js"></script>
+<!-- v19.14 (18 dic 2026): en «Hoy», cuentan como noche adicional las «extensiones» y también las «Noche extra» / «Noche adicional» de Ingresos adicionales. -->
 <!-- v19.13 (18 dic 2026): el maestro se lee con el lector único (datos_cb_v1). El envío del administrador a Sincronizar sigue igual al abrir, al tocar el estado y al volver la red. -->
 <!-- v19.12 (8 dic 2026): «Ingreso ganado» / «Ingreso por ganar» en todos los textos en dólares (antes «ya durmió» / «por dormir»); los CONTEOS de noches siguen diciendo «dormidas / por dormir». Hoy (Nueva navegación v1.3) lee dos datos nuevos que Ingresos guarda junto a las cifras de siempre (campo «x» de cb_res_ing_v1): el estado de cada noche del mes (dormida, reservada, sin vender, bloqueada) con las reglas de Hotelería, y el desglose del ingreso ganado (noches, cobro por cancelación, extras). NINGUNA cifra de Ingresos cambia. Vuelta atrás: poner v19.11 y escalera v1.1.
 <!-- v19.11 (26 nov 2026): «Una sola historia del dinero» (Paquete B) · «Cobro por cancelación». Lee Cancelaciones (cancel_cb_v1): en las reservas canceladas con cobro por política (tipos 1 y 2) solo cuentan como noches las que el huésped durmió; lo que Airbnb pagó por las noches libres pasa a «Cobro por cancelación» en el mes de llegada. El TOTAL de Ingresos no cambia; cambian noches, ocupación, neto por noche y el reparto entre meses (María: abril +$78,04, mayo −$78,04). Sin datos de Cancelaciones todo sigue como en v19.10 y la pantalla lo avisa. Vuelta atrás: poner v19.10 y quitar cancel_cb_v1. -->
@@ -531,6 +532,7 @@ function calcRange(s0,e0){
 /* v19.12 · «Hoy»: estado de cada noche de un mes, con las mismas reglas de Hotelería.
    "1" dormida (antes de hoy) · "2" reservada (hoy o después) · "0" sin vender · "3" bloqueada (extensión de cortesía SIN PAGO: no es vendible).
    Solo cuentan las noches que el huésped durmió (Cancelaciones) y las noches de las extensiones pagadas. No toca ninguna cifra de Ingresos. */
+function esNocheExtra(a){return /xtensi|noches? (extra|adicional)/i.test((a.concepto||"")+" "+(a.item||""));}
 function mesNoches(mk){
   var nd=dim(mk),s0=mk+"-01",e0=mk+"-"+pad(nd),ck=ckGet().by,st=[],i,k;
   for(i=0;i<nd;i++)st.push("0");
@@ -540,22 +542,22 @@ function mesNoches(mk){
     var cx=ck[r.codigo_confirmacion],nc=cx?cx.nc:ns;
     for(i=0;i<nc;i++)ocupa(addDays(r.fecha_inicio,i));
   });
-  var blk=[];
+  var blk=[],xn=0,xd=[];
   (M.ingresos_adicionales||[]).forEach(function(a){
-    if(!/xtensi/i.test((a.concepto||"")+(a.item||""))||!a.checkin||!(+a.noches>0))return;
-    for(i=0;i<+a.noches;i++){var d=addDays(a.checkin,i);if(d<s0||d>e0)continue;if(a.medio_cobro==="SIN PAGO")blk.push(d);else ocupa(d);}
+    if(!esNocheExtra(a)||!a.checkin||!(+a.noches>0))return;
+    for(i=0;i<+a.noches;i++){var d=addDays(a.checkin,i);if(d<s0||d>e0)continue;if(a.medio_cobro==="SIN PAGO")blk.push(d);else{if(st[+d.slice(8)-1]==="0")xd.push(+d.slice(8));ocupa(d);xn++;}}
   });
   blk.forEach(function(d){k=+d.slice(8)-1;if(st[k]==="0")st[k]="3";});
   var D=0,P=0,B=0;
   for(i=0;i<nd;i++){if(st[i]==="1")D++;else if(st[i]==="2")P++;else if(st[i]==="3")B++;}
-  return {s:st.join(""),n:nd,d:D,p:P,b:B,occ:D+P,den:nd-B};
+  return {xn:xn,xd:xd,s:st.join(""),n:nd,d:D,p:P,b:B,occ:D+P,den:nd-B};
 }
 /* v19.12 · lo que «Hoy» necesita del mes en curso, además de [ganado, por ganar] */
 function pubHoy(){
   var cm=HOY.slice(0,7),y=+cm.slice(0,4),pk=(y-1)+"-"+cm.slice(5),c=calcMonth(cm),a=mesNoches(cm),rg=monthRange(),nr=0,nh=0;
   c.air.rows.concat(c.dir.rows).forEach(function(e){if(e.nP>0){nr++;if(e.r.fecha_inicio<HOY)nh++;}});
   var pv=(pk>=rg[0])?mesNoches(pk):null;
-  return {hoy:HOY,mes:cm,d:a.s,b:a.b,nd:r2(c.netoD-c.cobD),cb:r2(c.cobD),ed:r2(c.ext.cD),nr:nr,nh:nh,po:pv?[pv.occ,pv.den]:null};
+  return {hoy:HOY,mes:cm,d:a.s,b:a.b,xn:a.xn,xd:a.xd,nd:r2(c.netoD-c.cobD),cb:r2(c.cobD),ed:r2(c.ext.cD),nr:nr,nh:nh,po:pv?[pv.occ,pv.den]:null};
 }
 function monthRange(){
   var a=null,b=null;(M.reservas||[]).forEach(function(r){var s=r.fecha_inicio.slice(0,7),e=addDays(r.fecha_inicio,Math.max((+r.noches||1)-1,0)).slice(0,7);

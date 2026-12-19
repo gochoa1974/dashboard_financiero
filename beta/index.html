@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="../estilos_cb_v1_2026-10-15_2125.css">
 <script src="../tema_cb_v1_2026-10-15_2125.js"></script>
 <script src="../datos_cb_v1_2026-12-18_1824.js"></script>
-<!-- Beta (18 dic 2026): el maestro se lee con el lector único (datos_cb_v1). «Hoy» se actualiza solo: si llega un maestro nuevo, recalcula las cifras sin sacarte de la pantalla. -->
+<!-- Beta (18 dic 2026): el maestro se lee con el lector único (datos_cb_v1). «Hoy» carga sola sus cifras al abrirse y al llegar un maestro nuevo, sin sacarte de la pantalla. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -135,6 +135,7 @@ a.row,button.row{width:100%;background:none;border-left:0;border-right:0;border-
 .hv-st i.d,.hv-lg i.d{background:#2fd49a;border-color:#2fd49a}
 .hv-st i.r,.hv-lg i.r{background:rgba(47,212,154,.45);border-color:rgba(47,212,154,.45)}
 .hv-st i.b,.hv-lg i.b{background:repeating-linear-gradient(45deg,rgba(255,255,255,.4) 0 2px,transparent 2px 4px);border-color:rgba(255,255,255,.35)}
+.hv-st i.x,.hv-lg i.x{background:#f0b35a;border-color:#f0b35a}.hv-st i.x.r{opacity:.65}
 .hv-lg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;opacity:.9}
 .hv-lg span{display:inline-flex;align-items:center;gap:6px}
 .hv-lg i{width:8px;height:8px;box-sizing:border-box;border-radius:2px;border:1px solid rgba(255,255,255,.5);flex:none}
@@ -466,11 +467,11 @@ function radiografia(x,mm,pmv,po){
   if(n<28||den<=0)return '';
   var pct=occ/den*100,cel='';
   function pp(v){return pc1(v/den*100);}
-  for(i=0;i<n;i++){var e=NOCHE[d.charAt(i)]||NOCHE['0'];cel+='<i class="'+e[1]+'" title="'+(i+1)+' '+MC[mm-1]+' · '+e[0]+'"></i>';}
+  for(i=0;i<n;i++){var e=NOCHE[d.charAt(i)]||NOCHE['0'];var ex=(x.xd||[]).indexOf(i+1)>=0;cel+='<i class="'+e[1]+(ex?' x':'')+'" title="'+(i+1)+' '+MC[mm-1]+' · '+e[0]+(ex?' · noche extra':'')+'"></i>';}
   var h='<div class="hv-sep"></div><div class="hv-rx"><span class="hv-t">Radiografía del mes</span>'+
-   '<div class="hv-r"><div class="hv-c"><div class="hv-k">Ocupación de '+mn+'</div><div class="hv-s2">'+occ+' de '+den+' noches ocupadas</div></div><div class="hv-p">'+pc1(pct)+'</div></div>'+
+   '<div class="hv-r"><div class="hv-c"><div class="hv-k">Ocupación de '+mn+'</div><div class="hv-s2">'+occ+' de '+den+' noches ocupadas'+(x.xn?' · incluye '+x.xn+(x.xn===1?' noche extra':' noches extra'):'')+'</div></div><div class="hv-p">'+pc1(pct)+'</div></div>'+
    '<div class="hv-st" role="img" aria-label="Las '+n+' noches de '+mn+': '+cnt['1']+' dormidas, '+cnt['2']+' reservadas y '+cnt['0']+' sin vender'+(cnt['3']?' y '+cnt['3']+' bloqueadas':'')+'">'+cel+'</div>'+
-   '<div class="hv-lg"><span><i class="d"></i>Dormidas · '+cnt['1']+' ('+pp(cnt['1'])+')</span><span><i class="r"></i>Reservadas · '+cnt['2']+' ('+pp(cnt['2'])+')</span><span><i class="v"></i>Sin vender · '+cnt['0']+' ('+pp(cnt['0'])+')</span>'+(cnt['3']?'<span><i class="b"></i>Bloqueadas · '+cnt['3']+'</span>':'')+'</div></div>';
+   '<div class="hv-lg"><span><i class="d"></i>Dormidas · '+cnt['1']+' ('+pp(cnt['1'])+')</span><span><i class="r"></i>Reservadas · '+cnt['2']+' ('+pp(cnt['2'])+')</span><span><i class="v"></i>Sin vender · '+cnt['0']+' ('+pp(cnt['0'])+')</span>'+(cnt['3']?'<span><i class="b"></i>Bloqueadas · '+cnt['3']+'</span>':'')+((x.xd||[]).length?'<span><i class="x"></i>Noche extra · '+x.xd.length+'</span>':'')+'</div></div>';
   /* contra el mismo mes del año anterior */
   var mc=cap(MC[mm-1]);
   if(pmv){
@@ -594,19 +595,22 @@ function cargarCifras(fondo){
     document.body.appendChild(f);fr.push(f);
   });
   var q=setInterval(function(){
-    var c=leerCaches(),listo=c.ing&&c.ing.t>=t0&&(!puede('gastos')||(c.gas&&c.gas.t>=t0));
+    var c=leerCaches(),listo=c.ing&&c.ing.t>=t0&&!!jget('cimablanca_canc_data')&&(!puede('gastos')||(c.gas&&c.gas.t>=t0&&+jget('cb_gastos_lastsync_v1')>=t0)); /* gastos: esperar a que bajen de la hoja, no solo la copia guardada */
     if(listo||Date.now()-t0>30000){clearInterval(q);fr.forEach(function(f){f.remove();});cargando=false;if(cur.sec==='hoy')pintarHoy();}
   },700);
   var b=$('hCargar')||$('hAct');if(b){b.disabled=true;b.textContent='Cargando…';}
 }
 
-/* maestro nuevo: si las cifras guardadas son anteriores, se recalculan en segundo plano (sin mandar a Sincronizar) */
-var intentado=0;
+/* «Hoy» carga sola: si faltan cifras, tienen más de 5 minutos o llegó un maestro nuevo, se calculan en segundo plano (sin mandar a Sincronizar) */
+var intentado=0,autoT=0;
 function alDia(){
   if(!cur||cur.sec!=='hoy')return;
-  var c=leerCaches(),g=CBDatos.recibido();
   pintarHoy();
-  if(puede('ingresos')&&g&&g!==intentado&&c.ing&&c.ing.t<g&&!cargando){intentado=g;cargarCifras(true);}
+  if(!puede('ingresos')||cargando||navigator.onLine===false||document.visibilityState==='hidden')return;
+  var c=leerCaches(),g=window.CBDatos?CBDatos.recibido():0,ahora=Date.now();
+  var viejas=function(x){return !x||ahora-(x.t||0)>300000;};
+  var nuevo=g&&g!==intentado&&c.ing&&c.ing.t<g;
+  if(nuevo||(ahora-autoT>300000&&(viejas(c.ing)||(puede('gastos')&&viejas(c.gas))))){intentado=g;autoT=ahora;cargarCifras(true);}
 }
 /* ---------- Registrar ---------- */
 var lastFocus=null;
@@ -639,7 +643,8 @@ function iniciar(){
   if(!location.hash)history.replaceState(null,'','#hoy');
   go();
   if(window.CBDatos&&(puede('ingresos')||puede('dashboard')||puede('directas')||puede('adicionales'))){
-    window.addEventListener('cb:maestro',alDia);window.addEventListener('hashchange',alDia);
+    window.addEventListener('cb:maestro',alDia);window.addEventListener('hashchange',alDia);window.addEventListener('online',alDia);
+    document.addEventListener('visibilitychange',alDia);
     CBDatos.auto();alDia();
   }
 }
