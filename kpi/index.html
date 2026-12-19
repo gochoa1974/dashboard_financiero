@@ -799,7 +799,7 @@ html.shopen,html.shopen body{overflow:hidden}
   <div id="vacio" class="vacio" hidden></div>
   <div id="avisos" style="display:grid;gap:8px"></div>
   <div id="kpiApp" style="display:flex;flex-direction:column;gap:14px">
-  <div class="tabs" id="tabs" role="tablist" aria-label="Vistas"><button type="button" role="tab" data-t="res" aria-selected="true">Reservas</button><button type="button" role="tab" data-t="occ" aria-selected="false">Ocupación</button><button type="button" role="tab" data-t="ind" aria-selected="false">Indicadores</button><button type="button" role="tab" data-t="kpi" aria-selected="false">KPI</button></div>
+  <div class="tabs" id="tabs" role="tablist" aria-label="Vistas"><button type="button" role="tab" data-t="kpi" aria-selected="true">KPI</button><button type="button" role="tab" data-t="res" aria-selected="false">Reservas</button><button type="button" role="tab" data-t="occ" aria-selected="false">Ocupación</button><button type="button" role="tab" data-t="ind" aria-selected="false">Indicadores</button></div>
 
   <div class="anf" id="anf"></div>
   <div class="filt" id="filt" role="group" aria-label="Período"></div>
@@ -1760,7 +1760,7 @@ function kcKey(e,d){
 
 function renderKpi(){
   dpClose();
-  const K=S.kc=S.kc||{cmp:"ytd",con:"prev",para:"est",cs:"",ce:"",ps:"",pe:""};
+  const K=S.kc=S.kc||{cmp:"mes",con:"ly",para:"est",cs:"",ce:"",ps:"",pe:""};
   const P=kcPlan(),cre=P.cre,full=P.full,cur=P.cur,prev=P.prev,okD=P.pOk;
   const un=v=>{const m=/^(.+?) (días?|noches?)$/.exec(v);return m?`${m[1]}<span class="vu"> ${m[2]}</span>`:v;};
   const I=`<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 7.2v4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg>`;
