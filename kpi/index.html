@@ -386,6 +386,9 @@ details.how b{color:var(--ink)}
 .ce.ec.f1{--c:var(--l1)}.ce.ec.f2{--c:var(--l2)}.ce.ec.f3{--c:var(--l3)}
 .sw-ec{background:repeating-linear-gradient(135deg,var(--acc) 0 3px,color-mix(in srgb,var(--acc) 45%,transparent) 3px 6px)}
 .ce.xc{opacity:.4}
+.xdet{display:grid;gap:4px;font-size:12.5px;line-height:1.45;white-space:normal;text-align:left;padding:8px 12px;border-left:3px solid #f0a020;background:color-mix(in srgb,#f0a020 10%,transparent);border-radius:0 10px 10px 0}
+.xdet>div{display:flex;flex-wrap:wrap;gap:2px 14px}.xdet .xtot{color:var(--ink2)}
+.rc .xdet{margin-top:10px}
 /* noche extra: conserva el color del anuncio o estado y lleva un «+» ámbar */
 .ce.ex{position:relative;box-shadow:inset 0 0 0 2px #f0a020}.ce.ex::after{content:"+";position:absolute;inset:0;display:grid;place-items:center;font:900 15px/1 var(--font);color:#fff;text-shadow:0 0 3px #7a4a00,0 0 2px #7a4a00;pointer-events:none}.sw-ex{box-shadow:inset 0 0 0 2px #f0a020}
 .sw-lo{position:relative;background:linear-gradient(135deg,color-mix(in srgb,var(--bad) 38%,transparent),color-mix(in srgb,var(--bad) 14%,transparent))}
@@ -826,7 +829,7 @@ html.shopen,html.shopen body{overflow:hidden}
       <li><b>Limpieza cobrada:</b> el fee de limpieza que pagó el huésped en esa reserva. Sale en rojo si fue menor al costo real que tienes en Parámetros.</li>
       <li><b>ADR PriceLabs:</b> (pagó el huésped − limpieza cobrada) ÷ noches.</li>
       <li><b>ADR AirDNA:</b> (pago neto al anfitrión + extras de Resoluciones) ÷ noches.</li>
-      <li><b>ADR ajustado:</b> (pago neto al anfitrión − costo real de limpieza) ÷ noches. Es el tuyo.</li>
+      <li><b>ADR ajustado:</b> (pago neto al anfitrión + noches extra − costo real de limpieza) ÷ noches, contando las extra. Es el tuyo.</li>
       <li><b>Anuncio:</b> el maestro asigna el título «Cumbre Blanca Piscina Gigante BBQ &amp; Fogata» al anuncio de 8 pax. Aquí se cuenta como anuncio de 4 pax (nombre interno «Back Up 01»). Las reservas directas conservan el anuncio que tienen en el maestro.</li>
       <li><b>Mes de llegada:</b> cada reserva cuenta entera en el mes en que llega el huésped. Las tarjetas de Hotelería reparten las noches por el día en que se duerme, así que un mes puede diferir en pocas noches cuando una estadía cruza al mes siguiente.</li>
       <li><b>Subtotal del mes:</b> suma las reservas y calcula cada ADR sobre las noches que cuentan. Las reservas por llegar se ven en gris y no suman.</li>
@@ -892,13 +895,14 @@ function kpiArmar(o){
     (ADX[a.codigo_confirmacion]=ADX[a.codigo_confirmacion]||[]).push([k,+a.monto||0]);
   });
   /* noches extra pagadas (extensión / noche extra en Ingresos adicionales): ocupan su noche. Su dinero sigue en adicionales. */
-  var XN=[];
+  var XN=[],XS={};
   ADI.forEach(function(a){
     if(a.medio_cobro==="SIN PAGO"||!a.codigo_confirmacion||!a.checkin||!(+a.noches>0)||!/xtensi|noches? (extra|adicional)/i.test((a.concepto||"")+" "+(a.item||"")))return;
     for(var i=0;i<+a.noches;i++)XN.push({d:kpiAdd(a.checkin,i),c:a.codigo_confirmacion,m:(+a.monto||0)/+a.noches});
+    (XS[a.codigo_confirmacion]=XS[a.codigo_confirmacion]||[]).push({ini:a.checkin,fin:a.checkout||kpiAdd(a.checkin,+a.noches),n:+a.noches,m:+a.monto||0,medio:a.medio_cobro||"",concepto:a.concepto||"",item:a.item||""});
   });
   var XR={};XN.forEach(function(x){var e=XR[x.c]||(XR[x.c]={n:0,m:0});e.n++;e.m+=x.m;});
-  DATA.forEach(function(r){var e=XR[r.c];if(e){r.xn=e.n;r.xm=e.m;}});
+  DATA.forEach(function(r){var e=XR[r.c];if(e){r.xn=e.n;r.xm=e.m;r.xs=XS[r.c].sort(function(p,q){return p.ini<q.ini?-1:1;});}});
   /* gastos: todo lo que cuenta como gasto del negocio (cuenta distinta de «No», sin anular; el capital de la hipoteca es «No»). Fecha efectiva: la del registro, o el día 1 de su mes si cae en otro mes */
   var m=new Map();
   (o.gBase||[]).forEach(function(e){m.set(e.id,Object.assign({},e));});
@@ -1051,10 +1055,19 @@ function lista(){
   return DATA.filter(r=>r.ci>=a&&r.ci<=b&&(!S.nf||r.nf)&&(!S.na||!r.l)&&(!S.np||!r.lf)&&(!q||(r.g+" "+(r.hn||"")).toLowerCase().includes(q)||r.c.toLowerCase().includes(q)));
 }
 function med(a){if(!a.length)return null;const s=a.slice().sort((x,y)=>x-y),n=s.length;return n%2?s[(n-1)/2]:(s[n/2-1]+s[n/2])/2;}
+/* ADR ajustado de una reserva: incluye sus noches extra (PriceLabs y AirDNA no) */
+const ajR=r=>r.aj==null||!r.xn?r.aj:(r.aj*r.nc+r.xm)/(r.nc+r.xn);
+/* detalle de las noches extra de una reserva: cuándo, cuánto y cómo se cobró, y el total de la estadía */
+const xMedio=m=>{const t=String(m||"").toLowerCase();return t?t.charAt(0).toUpperCase()+t.slice(1):"Sin medio de cobro";};
+function xDet(r){
+  if(!r.xs)return "";
+  const desde=r.xs.reduce((d,x)=>x.ini<d?x.ini:d,r.ci),hasta=r.xs.reduce((d,x)=>x.fin>d?x.fin:d,r.co);
+  return `<div class="xdet">${r.xs.map(x=>`<div><b>Noche extra</b><span>${dShort(x.ini)} → ${dShort(x.fin)}</span><span>${x.n} ${x.n===1?"noche":"noches"}</span><span><b>${fm(x.m)}</b>${x.n>1?` (${fm(x.m/x.n)} por noche)`:""}</span><span>${esc(xMedio(x.medio))}</span>${x.concepto?`<span>${esc(x.concepto)}</span>`:""}</div>`).join("")}<div class="xtot">Estadía completa: ${dShort(desde)} → ${dShort(hasta)} · ${r.nc+r.xn} noches (${r.nc} de la reserva + ${r.xn} extra) · Pago neto + extra: <b>${fm(r.neto+r.xm)}</b></div></div>`;
+}
 function resumen(rs){
   const v=rs.filter(r=>r.ci<=TODAY);
   let nc=0,pag=0,neto=0,lp=0,pl=0,ad=0,aj=0,ncAj=0;
-  v.forEach(r=>{nc+=r.nc;pag+=r.pag;neto+=r.neto;lp+=r.lp;pl+=r.pl*r.nc;ad+=r.ad*r.nc;if(r.aj!=null){aj+=r.aj*r.nc;ncAj+=r.nc;}});
+  v.forEach(r=>{nc+=r.nc;pag+=r.pag;neto+=r.neto;lp+=r.lp;pl+=r.pl*r.nc;ad+=r.ad*r.nc;if(r.aj!=null){aj+=r.aj*r.nc+(r.xm||0);ncAj+=r.nc+(r.xn||0);}});
   return {xn:v.reduce((s,r)=>s+(r.xn||0),0),n:v.length,nn:rs.filter(r=>r.nf).length,fut:rs.length-v.length,nc,pag,neto,lp,pl:nc?pl/nc:null,ad:nc?ad/nc:null,aj:ncAj?aj/ncAj:null,vent:med(v.filter(r=>r.fr).map(r=>dd(r.fr,r.ci)))};
 }
 const vent=r=>{if(!r.fr)return "—";const n=dd(r.fr,r.ci);return n<=0?"mismo día":n+(n===1?" día":" días");};
@@ -1066,7 +1079,7 @@ const NF_T={1:"Sin apellido",2:"Revisar nombre",3:"Sin nombre",4:"Apellido incom
 const nfTag=r=>r.nf?`<span class="tag n"><i aria-hidden="true">!</i>${NF_T[r.nf]}</span>`:"";
 const nmH=r=>r.nf?`<span class="nfn">${esc(r.g)}</span>`:esc(r.g);
 const xnTxt=n=>n+(n===1?" noche extra":" noches extra");
-function tags(r){let t=nfTag(r);if(r.cor)t+=`<span class="tag k" title="Nombre en Airbnb: ${esc(r.ho||"")}">Corregido</span>`;if(r.x)t+=`<span class="tag c">Canceló</span>`;if(r.d)t+=`<span class="tag d">Directa</span>`;if(r.ci>TODAY)t+=`<span class="tag f">Por llegar</span>`;else if(r.co>TODAY&&!r.x)t+=`<span class="tag e">En curso</span>`;if(r.xn)t+=`<span class="tag k">+${xnTxt(r.xn)} · ${fm(r.xm)}</span>`;return t;}
+function tags(r){let t=nfTag(r);if(r.cor)t+=`<span class="tag k" title="Nombre en Airbnb: ${esc(r.ho||"")}">Corregido</span>`;if(r.x)t+=`<span class="tag c">Canceló</span>`;if(r.d)t+=`<span class="tag d">Directa</span>`;if(r.ci>TODAY)t+=`<span class="tag f">Por llegar</span>`;else if(r.co>TODAY&&!r.x)t+=`<span class="tag e">En curso</span>`;if(r.xn)t+=`<span class="tag k">+${xnTxt(r.xn)}</span>`;return t;}
 const adrC=(v,r)=>(r.nc===0||v==null)?'<span class="mut">—</span>':fm(v);
 const limC=r=>`<span class="${r.lp<r.lim?"low":""}" ${r.lp<r.lim?`title="Menor al costo real de ${fm(r.lim,0)}"`:""}>${fm(r.lp)}</span>`;
 
@@ -1136,7 +1149,7 @@ function tabla(gs){
       <td class="l"><div class="nm">${nmH(r)}${penN(r)} ${tags(r)}</div><div class="cod">${esc(r.c)}</div></td>
       <td class="l mut">${dFull(r.fr)}</td><td class="l">${dShort(r.ci)} → ${dShort(r.co)}</td><td class="num">${noches(r)}</td><td class="l">${lstA(r)}</td><td class="num">${vent(r)}</td>
       <td class="num">${fm(r.pag)}</td><td class="num">${fm(r.neto)}</td><td class="num">${limC(r)}</td>
-      <td class="num">${adrC(r.pl,r)}</td><td class="num">${adrC(r.ad,r)}</td><td class="num aj">${adrC(r.aj,r)}</td></tr>`;});
+      <td class="num">${adrC(r.pl,r)}</td><td class="num">${adrC(r.ad,r)}</td><td class="num aj">${adrC(ajR(r),r)}</td></tr>${r.xs?`<tr class="rv xr ${r.ci>TODAY?"fut":""}"><td class="l" colspan="12">${xDet(r)}</td></tr>`:""}`;});
     h+=`</tbody>`;});
   return h+`</table></div>`;
 }
@@ -1151,7 +1164,7 @@ function tarjetas(gs){
       <div class="r1"><div class="nm">${nmH(r)}${penN(r)} ${tags(r)}</div><b class="num">${noches(r)} ${r.n===1&&!r.x?"noche":"noches"}</b></div>
       <div class="r2"><span>Reservó el ${dFull(r.fr)}</span><span>Llega ${dShort(r.ci)} → ${dShort(r.co)}</span>${lstA(r)}<span>Ventana de reserva: ${vent(r)}</span></div>
       <div class="g6 num"><div><span>Pagó el huésped</span><b>${fm(r.pag)}</b></div><div><span>Pago neto al Anf.</span><b>${fm(r.neto)}</b></div><div><span>Limpieza cobrada</span><b>${limC(r)}</b></div>
-      <div><span>ADR PriceLabs</span><b>${adrC(r.pl,r)}</b></div><div><span>ADR AirDNA</span><b>${adrC(r.ad,r)}</b></div><div><span>ADR ajustado</span><b class="aj">${adrC(r.aj,r)}</b></div></div></div>`;});
+      <div><span>ADR PriceLabs</span><b>${adrC(r.pl,r)}</b></div><div><span>ADR AirDNA</span><b>${adrC(r.ad,r)}</b></div><div><span>ADR ajustado</span><b class="aj">${adrC(ajR(r),r)}</b></div></div>${xDet(r)}</div>`;});
     h+=`</div>`;});
   return h+`</div>`;
 }
